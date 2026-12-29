@@ -20,7 +20,7 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（约 343 MB，SHA-256 `007b50d5...4a51`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 下载地址：[`v1.2.723-offline-r2`（Latest）Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline-r2/mfkwg-offline.apk)（359,199,425 B，约 343 MB，SHA-256 `007b50d5...4a51`）。私有仓库需登录 `LiQingfeng111` 账号下载。旧版 `v1.2.723-offline` 保留作历史记录。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**：
