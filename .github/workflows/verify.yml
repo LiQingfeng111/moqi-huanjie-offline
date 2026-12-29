@@ -1,0 +1,42 @@
+name: 离线版回归校验
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 语法检查
+        run: |
+          node --check game/patch/offline-server.js
+          node --check game/tools/harness.js
+          node --check game/tools/shadow_diff.js
+          node --check game/tools/diff_actions.js
+          python -m py_compile game/tools/*.py
+      - name: 190 动作全量回归
+        run: node game/tools/harness.js
+      - name: 真源与文档完整性
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for f in ['game/data/sysdata.json','game/data/initial-state.json','game/data/action-samples.json','game/data/asset-index.json']:
+              d = json.loads(Path(f).read_text(encoding='utf-8'))
+              print(f, 'OK')
+          for f in ['README.md','artifacts-manifest.md','docs/PLAYTEST-GUIDE.md','docs/REVERSE-LEDGER.md','docs/DIFF-MATRIX.md','site/index.html']:
+              assert Path(f).exists(), f
+          actions = json.loads(Path('game/data/action-samples.json').read_text(encoding='utf-8'))['actions']
+          print('actions', len(actions))
+          assert len(actions) >= 190
+          PY

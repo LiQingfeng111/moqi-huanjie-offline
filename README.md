@@ -7,15 +7,29 @@
 
 ---
 
-## 1. 快速体验入口
+## 1. 快速体验入口（本地网址直接玩）
 
-**体验包**：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，SHA-256 见 [`artifacts-manifest.md`](artifacts-manifest.md)）
+**方式 A · 浏览器远程试玩（推荐，已开好服务）**
 
-1. **只在测试机安装**，不要覆盖装有原版的对照机（详见第 6 节）。
-2. 启动 → 同意隐私提示 → 等待加载 → 勾选《用户协议》《隐私政策》 → 点击「登录」。
+```bash
+python game/tools/play_server.py
+# 浏览器打开 http://127.0.0.1:8765
+```
+
+游戏实际运行在隔离测试机 `emulator-5556` 上，网页实时推送画面（MJPEG），**点击/拖动画面即操作游戏**，并内置一键安装、重启、重置存档、快捷流程按钮与 JS 异常监控。服务只绑定 `127.0.0.1`，命令走白名单。当前测试机已安装体验包并停在主界面「舍间」，打开网址即可直接点。
+
+**方式 B · 从 GitHub Release 下载安装**
+
+- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `f9082d8d...fffb28`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
+
+**首次进入流程**（协议默认已勾选，不要重复点）：
+
+1. **只在测试机安装**，不要覆盖装有原版的对照机（详见第 6 节）；签名是本地调试密钥，与官方版不同。
+2. 启动 → 等待加载 → 点击「继续」→ 进入登录页。
 3. beta 账号密码登录：`123456` / `123456`（任意账号密码均可，离线不校验）。
 4. 命名角色（如 `yuanzh`）→ 序章剧情 → 右上角「跳过」并确认，即可进入主场景「舍间」。
-5. 版本串显示 `1.2.723.beta.beta` 即代表单机补丁已生效。
+5. 版本串显示 `1.2.723.beta.beta` 即代表单机补丁已生效；金币/虹石显示 `9999万` 即体验层生效。
 
 **主界面坐标（640×960 / density 320）**：任务 `(540,80)`、活动宣传板 `(105,150)`、悬赏 `(440,175)`、充值 `(540,160)`、邮件 `(540,250)`、首充 `(105,260)`、签到 `(540,335)`、助手 `(540,640)`、回想 `(540,720)`；底部 tab：舍间 `(105,920)`、校园 `(205,920)`、伙伴 `(320,920)`、冒险 `(430,920)`、龙车 `(540,920)`。
 
@@ -73,6 +87,9 @@
 | `game/tools/decompile_all.py` | L0 | 一键解密原版全部 `.jsc` 并生成资源索引 |
 | `game/tools/extract_actions.py`, `probe_server.py`, `gen_action_*.py` | L0 | 动作提取、原服探测、规则与模板生成 |
 | `game/tools/shadow_probe.py`, `shadow_diff.js`, `diff_actions.js`, `harness.js` | L0 | 原服影子玩家真源采集、双端逐字段差异矩阵、190 动作回归 |
+| `game/tools/play_server.py` | L0 | 本地浏览器试玩台（实时投屏 + 触控/按键转发 + 一键安装/重启/重置存档） |
+| `site/index.html` | L0 | 在线试玩说明页（GitHub Pages 源目录，私有仓库 Free 套餐需升级或改公开后启用） |
+| `.github/workflows/verify.yml` | L0 | GitHub Actions：语法检查、190/190 回归、真源与文档完整性校验 |
 | `game/decompiled/` | L0 | **全部 9 个解密后的可读 JS 源码**（4.8 MB，含主逻辑 `assets/assets/main/index.js`、Cocos 引擎、FairyGUI、xfxsdk） |
 | `game/data/asset-index.json` | L0 | 1834 个资源条目 + 1114 个 Cocos 逻辑路径（类型/UUID/import 映射）+ 14 个角色 spine 人设目录 |
 | `game/data/sysdata.json` | L0 | 原服 `Index.index` 的 68 张配置表（单一数值真源） |

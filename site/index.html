@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>魔法祈幻界 · 离线单机版 · 试玩入口</title>
+<style>
+:root{--bg:#0d1017;--card:#161b26;--line:#283046;--txt:#e9edf7;--mut:#98a3be;--acc:#8b7dff;--ok:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#2a2350 0%,transparent 70%),var(--bg);color:var(--txt);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+a{color:#a99cff;text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:980px;margin:0 auto;padding:32px 20px 60px}
+.hero{padding:28px 30px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,#1a1f2e,#151923);box-shadow:0 18px 50px #0005}
+h1{margin:0 0 8px;font-size:30px;letter-spacing:.02em}.sub{color:var(--mut);margin:0 0 20px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-block;padding:11px 18px;border-radius:10px;background:#252c3e;border:1px solid var(--line);color:var(--txt);font-weight:600;font-size:14px}
+.btn:hover{text-decoration:none;background:#313a52}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.b{font-size:12px;padding:4px 10px;border-radius:99px;background:#22283a;color:var(--mut);border:1px solid var(--line)}
+.b.ok{color:var(--ok);border-color:#1f5138;background:#12291e}
+h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:3px solid var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 8px;font-size:14px;color:#c6cef0}
+ol,ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+code{background:#242a3c;padding:2px 6px;border-radius:5px;font-size:12px;color:#d7d0ff}
+pre{background:#0b0e15;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;color:#b9c4dd}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}th{color:var(--mut);font-weight:600}
+footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+</style></head><body><div class="wrap">
+<div class="hero">
+<h1>魔法祈幻界 · 离线单机版</h1>
+<p class="sub">基于 REA 证据化逆向复刻 · 完整复用原版 Cocos 引擎 / FairyGUI / 美术资源 / 客户端逻辑，仅替换网络层为本地服务端</p>
+<div class="btns">
+<a class="btn main" href="https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk">⬇ 下载体验包 APK（342 MB）</a>
+<a class="btn" href="https://github.com/LiQingfeng111/moqi-huanjie-offline">📦 查看完整源码</a>
+<a class="btn" href="https://github.com/LiQingfeng111/moqi-huanjie-offline/blob/main/docs/DIFF-MATRIX.md">🧪 原版功能对照</a>
+</div>
+<div class="badges">
+<span class="b ok">190/190 协议动作回归通过</span>
+<span class="b ok">6 种货币 99999999</span>
+<span class="b">无需联网 / 无需 TapTap</span>
+<span class="b">Android 8+ · 640×960 竖屏</span>
+</div>
+</div>
+
+<h2>怎么玩（3 步）</h2>
+<div class="grid">
+<div class="card"><h3>1. 安装</h3>下载 APK 到 Android 手机或模拟器，允许「安装未知来源应用」。签名是本地调试密钥，与官方版不同：请在独立环境安装，或先卸载官方版，<b>不要覆盖原版对照机</b>。</div>
+<div class="card"><h3>2. 登录</h3>启动后同意隐私提示 → 勾选协议 → 点「登录」→ 输入任意账号密码（例如 <code>123456 / 123456</code>）→ 命名角色 → 跳过序章。看到版本串 <code>1.2.723.beta.beta</code> 即补丁生效。</div>
+<div class="card"><h3>3. 开玩</h3>金币、虹石、竞技币、公会个人奖章、能量、魂力均锁定 <code>99999999</code>；公会、竞技场、迷宫、挂机、温泉、幼儿园、装备强化、商城、签到、邮件等玩法已实现本地闭环。</div>
+</div>
+
+<h2>主界面坐标（640×960）</h2>
+<div class="card"><table>
+<tr><th>区域</th><th>坐标</th><th>区域</th><th>坐标</th><th>区域</th><th>坐标</th></tr>
+<tr><td>任务</td><td><code>540,80</code></td><td>宣传板</td><td><code>105,150</code></td><td>悬赏</td><td><code>440,175</code></td></tr>
+<tr><td>充值</td><td><code>540,160</code></td><td>邮件</td><td><code>540,250</code></td><td>首充</td><td><code>105,260</code></td></tr>
+<tr><td>签到</td><td><code>540,335</code></td><td>助手</td><td><code>540,640</code></td><td>回想</td><td><code>540,720</code></td></tr>
+<tr><td>舍间</td><td><code>105,920</code></td><td>校园</td><td><code>205,920</code></td><td>伙伴</td><td><code>320,920</code></td></tr>
+<tr><td>冒险</td><td><code>430,920</code></td><td>龙车</td><td><code>540,920</code></td><td>—</td><td>—</td></tr>
+</table></div>
+
+<h2>在本地浏览器里直接玩（可选）</h2>
+<div class="card">
+<p>仓库自带 <code>game/tools/play_server.py</code>：把本地测试机 <code>emulator-5556</code> 的实时画面以 MJPEG 推到浏览器，点击/滑动直接转发给模拟器，无需手动操作模拟器窗口。</p>
+<pre>python game/tools/play_server.py
+# 打开 http://127.0.0.1:8765 ，点画面即可玩</pre>
+<p>页面内含一键安装、重启、重置存档、快捷流程按钮与 JS 异常监控。</p>
+</div>
+
+<h2>本地运行 / 更新 / 扩展</h2>
+<div class="grid">
+<div class="card"><h3>目录分层</h3>
+<ul>
+<li><code>game/decompiled/</code> 全部 9 个解密后的可读 JS（4.8 MB）</li>
+<li><code>game/data/sysdata.json</code> 68 张原服配置表（单一数值真源）</li>
+<li><code>game/data/action-samples.json</code> 190 个动作的真源响应模板</li>
+<li><code>game/data/asset-index.json</code> 1834 资源条目 / 逻辑路径映射</li>
+<li><code>game/patch/offline-server.js</code> 本地服务端状态机</li>
+</ul></div>
+<div class="card"><h3>改什么、怎么重建</h3>
+<ul>
+<li>改数值 → <code>game/data/sysdata.json</code></li>
+<li>改协议/状态机 → <code>game/patch/offline-server.js</code></li>
+<li>改 UI 逻辑 → <code>game/decompiled/.../index.js</code>，打包加 <code>--use-decompiled</code></li>
+<li>重建 → <code>python game/tools/build_offline.py</code> → zipalign + apksigner</li>
+<li>回归 → <code>node game/tools/harness.js</code>（190/190）</li>
+</ul></div>
+</div>
+
+<h2>真实下载与校验</h2>
+<div class="card">
+<p>体验包 SHA-256：<code>f9082d8d664e86eeec2bbbed24d8b7211b501d64b4ac3509cf3e9fdc07fffb28</code></p>
+<p>原版 APK 属于 L2 大文件，不进 Git；每次重建的哈希与命令见 <a href="https://github.com/LiQingfeng111/moqi-huanjie-offline/blob/main/artifacts-manifest.md">artifacts-manifest.md</a>，REA 证据链见 <a href="https://github.com/LiQingfeng111/moqi-huanjie-offline/blob/main/docs/REVERSE-LEDGER.md">REVERSE-LEDGER.md</a>。</p>
+</div>
+
+<footer>单机有意屏蔽：TapTap 登录 / 热更新 / 广告 / 真实支付 / 云存档 / Bugly。好友与排行榜使用原服真源静态数据。15 号角色「莱塔」头像图标为原版资源本身缺失。</footer>
+</div></body></html>
