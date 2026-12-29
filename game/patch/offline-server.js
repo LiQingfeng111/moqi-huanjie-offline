@@ -12,11 +12,27 @@
   var INITIAL = window.OFFLINE_INITIAL_STATE;
   var SAMPLES = (window.OFFLINE_ACTION_SAMPLES && window.OFFLINE_ACTION_SAMPLES.actions) || {};
   var SAVE_KEY = "mfkwg_offline_save_v1";
+  // 单机体验模式：所有货币锁定为 99999999，便于逐项实测商城/抽卡/扩建等付费入口
+  var TEST_CURRENCY = 99999999;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function now() { return Math.floor(Date.now() / 1000); }
   function rand(n) { return Math.floor(Math.random() * n); }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? (d || 0) : n; }
+
+  function topUpCurrencies(g) {
+    if (!g || !g.背包) return;
+    var money = (SYSDATA && SYSDATA["data_物品_货币商品"]) || [];
+    for (var i = 0; i < money.length; i++) {
+      var def = money[i];
+      if (def["物品类型"] !== "货币") continue;
+      var id = String(def.id), name = def["物品名称"] || ("货币" + id), found = null;
+      for (var j = 0; j < g.背包.length; j++)
+        if (String(g.背包[j].id) === id && g.背包[j]["类型"] === "货币") { found = g.背包[j]; break; }
+      if (found) found["数量"] = TEST_CURRENCY;
+      else g.背包.push({ id: id, "类型": "货币", "名称": name, "数量": TEST_CURRENCY });
+    }
+  }
 
   function loadState() {
     try {
@@ -25,11 +41,12 @@
         var s = JSON.parse(raw);
         if (s && s.gdata && s.gdata.资料) {
           s.extra = s.extra || {};
+          topUpCurrencies(s.gdata);
           return s;
         }
       }
     } catch (e) {}
-    return {
+    var fresh = {
       gdata: clone(INITIAL.gdata),
       task_list: clone(INITIAL.task_list),
       branch_list: clone(INITIAL.branch_list),
@@ -38,6 +55,8 @@
       extra: {},
       account: { id: 1, account: "offline", last_login_serverid: 1, platform: "beta", idcard: "11010119900101001X", name: "院长大人" }
     };
+    topUpCurrencies(fresh.gdata);
+    return fresh;
   }
 
   var S = loadState();
@@ -757,8 +776,11 @@
 
   // 统一补齐原服公共字段与业务提示，避免个别早返回的 handler 缺字段导致 UI 读取 undefined
   function handle(server, action, data) {
+    topUpCurrencies(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
+    topUpCurrencies(S.gdata);
+    if (resp.gdata) resp.gdata = clone(S.gdata);
     var t = templateOf(server, action);
     if (resp.code !== 0 && resp.msg === undefined && t && t.msg) resp.msg = t.msg;
     if (server === "Index" && action === "index") return resp;
