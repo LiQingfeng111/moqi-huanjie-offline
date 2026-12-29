@@ -5,13 +5,13 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,375,957 B | `f9082d8d664e86eeec2bbbed24d8b7211b501d64b4ac3509cf3e9fdc07fffb28` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、完整英雄对象结构与原服全功能真源对齐 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,375,957 B | `99846d3036b73bcc2d392ebb3a752295404cf8c090f385d7db6494b78546036a` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、完整英雄对象结构、原服全功能真源对齐与「点击即完成付费」 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `fab5b85133c400c78f3b87d0576993f74a507798993680bbb048b3a34d70f1c5` |
+| `game/patch/offline-server.js` | `5b83daaa9ed675220f1c0411a8d69722af5a265ed2856a96db5cd14c6b2c11c0` |
 | `game/tools/build_offline.py` | `ccf29727d672c98986dd6f61d2c463ab7275f0eab8584aef63baa83a4657afc5` |
 | `game/tools/gen_action_samples.py` | `a8afcaf59d287db20b0197e1a7724e10bdf1e728d10c7de8f05d64abd340fc15` |
 | `game/tools/shadow_probe.py` | `dfe81010857b564e37ccc6b2cc5d86d208c08bfa9711e85501e40dccf749d78f` |

@@ -341,6 +341,10 @@
   // --- Activity ---
   H["Activity.RewardMouthCard"] = function (d, r) {
     if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "请先购买月卡"; return; }
+    if (X["月卡奖励日期"] === todayStr()) { r.code = -1; r.msg = "今日已领取月卡奖励"; return; }
+    X["月卡奖励日期"] = todayStr();
+    S.gdata.资料.月卡剩余天数 = Math.max(0, num(S.gdata.资料.月卡剩余天数) - 1);
+    bumpCounter("月卡奖励");
     var rew = [{ 类型: "货币", id: "4", 名称: "虹石", 数量: 100 }];
     addRewardList(rew); r.奖励 = rew;
   };
@@ -764,25 +768,141 @@
     X.patrol[area].开始时间 = now();
   };
 
-  // --- PayShop（单机无真实支付，模拟订单与查询，业务字段对齐真源）---
-  H["PayShop.Charge"] = H["PayShop.PayMouthCard"] = function (d, r) {
-    if (!r.orderInfo) r.orderInfo = { 订单号: "offline_" + now(), 状态: "待发货" };
+  // --- PayShop（单机点击即完成付费：立即生成已发货订单、发奖、累计积分与月卡权益）---
+  function bumpCounter(title) {
+    var g = S.gdata;
+    var c = g.统计[title] || { 总计: 0, 月: 0, 周: 0, 日: 0 };
+    c.总计 = num(c.总计) + 1; c.月 = num(c.月) + 1; c.周 = num(c.周) + 1; c.日 = num(c.日) + 1;
+    g.统计[title] = c;
+  }
+  function rewardName(kind, id) {
+    if (kind === "货币") return String(id) === "3" ? "金币" : String(id) === "4" ? "虹石" : ("货币" + id);
+    if (kind === "经验" || kind === "账号经验") return "经验";
+    var tables = ["data_物品_道具", "data_物品_特殊商品", "data_物品_送礼物品", "data_物品_装备", "data_角色"];
+    for (var i = 0; i < tables.length; i++) {
+      var it = row(tables[i], id);
+      if (it) return it["物品名称"] || it["名称"] || it["道具名称"] || (kind + id);
+    }
+    return kind + id;
+  }
+  function grantPayReward(str) {
+    var list = addRewardString(str);
+    for (var i = 0; i < list.length; i++) list[i]["名称"] = rewardName(list[i]["类型"], list[i]["id"]);
+    X.pay_pending = X.pay_pending || [];
+    for (var j = 0; j < list.length; j++) X.pay_pending.push(clone(list[j]));
+    return list;
+  }
+  function orderInfoOf(payId, payName, payMoney, productType, productId) {
+    var p = S.gdata.资料;
+    var pid = String(p.id || "offline");
+    var dstr = new Date();
+    function pad(n) { return n < 10 ? "0" + n : String(n); }
+    var stamp = dstr.getFullYear() + "-" + pad(dstr.getMonth() + 1) + "-" + pad(dstr.getDate()) +
+      " " + pad(dstr.getHours()) + ":" + pad(dstr.getMinutes()) + ":" + pad(dstr.getSeconds());
+    return {
+      order_id: "OFF" + pid + now() + rand(10000),
+      pay_id: String(payId), pay_name: payName || "", pay_money: String(payMoney || 0),
+      player_id: pid, player_name: p.名字 || "", product_type: productType,
+      product_id: String(productId || payId), product_desc: "", state: "已发货",
+      account: (S.account && S.account.account) || "offline_player", server_id: 1,
+      callback_time: stamp, channel: "beta", channel_order: "0000000",
+      roleInfo: {
+        serverID: 1, serverName: "离线单机", gameRoleName: p.名字 || "",
+        gameRoleID: pid, roleCreateTime: "", gameUserLevel: String(num(p.等级, 1)),
+        vipLevel: 0, gameBalance: "虹石", partyName: p.公会名称 || ""
+      }
+    };
+  }
+  function addPayPoints(payId) {
+    var pay = row("data_付费项", payId);
+    var p = S.gdata.资料;
+    p.充值累计积分 = num(p.充值累计积分) + Math.floor(num(pay && pay.充值金额) / 100);
+  }
+  function giftById(gid) {
+    return row("data_商城_礼包", gid) || row("data_up角色_礼包", gid) ||
+      (function () {
+        var pay = row("data_付费项", gid);
+        return pay ? (row("data_商城_礼包", pay.id, "付费项id") || row("data_up角色_礼包", pay.id, "付费项id")) : null;
+      })();
+  }
+  H["PayShop.Charge"] = function (d, r) {
+    var cid = num(d.charge_id);
+    var it = row("data_商城_充值", cid) || row("data_商城_充值", cid, "付费项id");
+    var pay = row("data_付费项", it ? it["付费项id"] : cid) || row("data_付费项", cid);
+    if (!it) { r.code = -1; r.msg = "找不到指定的充值档位"; return; }
+    var first = String(S.gdata.资料.首充标记 || "否") !== "是";
+    var str = first ? it["首充获得"] : it["普通获得"];
+    if (first) S.gdata.资料.首充标记 = "是";
+    addPayPoints(it["付费项id"] || cid);
+    var rew = grantPayReward(str);
+    r.奖励 = rew;
+    r.orderInfo = orderInfoOf(pay ? pay.id : it["付费项id"], pay ? pay["文本备注"] : "",
+      pay ? pay["充值金额"] : 0, "充值", it["付费项id"] || cid);
   };
-  H["PayShop.getCharge"] = H["PayShop.getChargeGift"] = H["PayShop.listReward"] = function (d, r) {};
+  H["PayShop.PayMouthCard"] = function (d, r) {
+    var p = S.gdata.资料;
+    p.月卡剩余天数 = num(p.月卡剩余天数) + 30;
+    bumpCounter("购买月卡");
+    addPayPoints(102);
+    var rew = grantPayReward("货币,4,300");
+    r.奖励 = rew;
+    r.orderInfo = orderInfoOf(102, "月卡（30天）", 3000, "月卡", 5002);
+  };
+  H["PayShop.payGift"] = function (d, r) {
+    var it = giftById(d.gift_id);
+    if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
+    var pay = row("data_付费项", it["付费项id"]);
+    addPayPoints(it["付费项id"]);
+    var rew = grantPayReward(it["礼包内容"]);
+    r.奖励 = rew;
+    r.orderInfo = orderInfoOf(it["付费项id"], pay ? pay["文本备注"] : (it["礼包名称"] || ""),
+      pay ? pay["充值金额"] : 0, "商城", it.id);
+  };
+  H["PayShop.checkPay"] = function (d, r) {
+    var pending = X.pay_pending || [];
+    X.pay_pending = [];
+    r.奖励 = clone(pending);
+    if (pending.length) r.orderInfo = orderInfoOf(0, "离线支付完成", 0, "发货", 0);
+  };
+  H["PayShop.getCharge"] = function (d, r) {
+    var list = [];
+    var rowsC = rows("data_商城_充值");
+    var first = String(S.gdata.资料.首充标记 || "否") === "是" ? "是" : "否";
+    for (var i = 0; i < rowsC.length; i++) {
+      var c = clone(rowsC[i]); c["首充"] = first; list.push(c);
+    }
+    r.充值列表 = list;
+  };
+  H["PayShop.getChargeGift"] = function (d, r) {
+    var list = [];
+    var rowsG = rows("data_商城_礼包");
+    for (var i = 0; i < rowsG.length; i++) {
+      var g = clone(rowsG[i]); g["可购"] = "是"; g["类型"] = "礼包"; list.push(g);
+    }
+    r.礼包列表 = list;
+  };
+  H["PayShop.listReward"] = function (d, r) {
+    var points = num(S.gdata.资料.充值累计积分);
+    var got = X.pay_got_rewards || {};
+    var list = [];
+    var rowsR = rows("data_累计充值");
+    for (var i = 0; i < rowsR.length; i++) {
+      var it = clone(rowsR[i]);
+      it.state = got[String(it.id)] ? 1 : (points >= num(it.积分) ? 0 : -1);
+      list.push(it);
+    }
+    r.累计积分列表 = list;
+  };
   H["PayShop.getReward"] = function (d, r) {
     var it = row("data_累计充值", d.id);
     if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
-    addRewardString(it.礼包内容);
-    r.奖励 = parseReward(it.礼包内容);
+    X.pay_got_rewards = X.pay_got_rewards || {};
+    if (X.pay_got_rewards[String(it.id)]) { r.code = -1; r.msg = "已领取该奖励"; return; }
+    if (num(S.gdata.资料.充值累计积分) < num(it.积分)) { r.code = -1; r.msg = "充值积分不足"; return; }
+    X.pay_got_rewards[String(it.id)] = 1;
+    var rew = grantPayReward(it["礼包内容"]);
+    r.奖励 = rew;
   };
-  H["PayShop.payGift"] = function (d, r) {
-    var it = row("data_商城_礼包", d.gift_id);
-    if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
-    if (num(it.消耗虹石) > 0 && !payCost(r, "货币", 4, num(it.消耗虹石))) return;
-    var rew = parseReward(it.礼包内容);
-    addRewardList(rew); r.奖励 = rew;
-  };
-  H["PayShop.checkPay"] = function (d, r) {};
 
   // --- Player（补充未特判项）---
   H["Player.updateGlobalReward"] = function (d, r) {
@@ -796,9 +916,13 @@
   };
   H["Player.getGlobalReward"] = function (d, r) { r.code = -1; r.msg = "没有奖励"; };
   H["Player.rewardMonthCard"] = function (d, r) {
-    S.gdata.资料.月卡剩余天数 = Math.max(30, num(S.gdata.资料.月卡剩余天数));
+    if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "请先购买月卡"; return; }
+    if (X["月卡奖励日期"] === todayStr()) { r.code = -1; r.msg = "今日已领取月卡奖励"; return; }
+    X["月卡奖励日期"] = todayStr();
+    S.gdata.资料.月卡剩余天数 = Math.max(0, num(S.gdata.资料.月卡剩余天数) - 1);
+    bumpCounter("月卡奖励");
     addBag(4, 100, "货币", "虹石");
-    r.奖励 = [{ 类型: "货币", id: "4", 数量: 100 }];
+    r.奖励 = [{ 类型: "货币", id: "4", 名称: "虹石", 数量: 100 }];
   };
   H["Player.resetPwd"] = function (d, r) { S.account.pwd = String(d.pwd || "123456"); };
   H["Player.logout"] = function (d, r) { if (!r.offline_list) r.offline_list = []; };

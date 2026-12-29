@@ -20,7 +20,7 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `f9082d8d...fffb28`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `99846d30...5036a`）。私有仓库需登录 `LiQingfeng111` 账号下载。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**（协议默认已勾选，不要重复点）：
@@ -53,6 +53,16 @@ python game/tools/play_server.py
 商城购买、抽卡、扩建等扣费后显示值仍为 99999999，便于连续实测。体力保持 `20/20`。
 
 > **原服单一数值真源 `game/data/initial-state.json` 未改动**（仍为金币 3000）；99999999 只存在于离线补丁层，随时可关闭。
+
+### 点击即完成付费（单机有意差异）
+
+充值、礼包、月卡、累计充值奖励全部改为**点一下立即成功、立即到账**，不调 SDK、不弹支付页：
+
+- `PayShop.Charge`：按 `data_商城_充值` 发放对应虹石，首次触发首充双倍并置 `资料.首充标记=是`，按 `充值金额/100` 累加 `充值累计积分`。
+- `PayShop.payGift`：按 `data_商城_礼包` / `data_up角色_礼包` 发放礼包内容，累加积分，不限购、不扣虹石，可反复点击。
+- `PayShop.PayMouthCard`：直接 +30 天 `月卡剩余天数`、立即给 300 虹石、累加 `gdata.统计.购买月卡`（解锁幼儿园 VIP 床位等权益）与 30 积分；`Activity.RewardMouthCard` / `Player.rewardMonthCard` 按日领取 100 虹石并递减天数。
+- `PayShop.checkPay`：客户端点击后轮询此动作弹出「获得物品」，服务端立即返回本次订单奖励；`getCharge` / `getChargeGift` / `listReward` 实时刷新首充标记、可购状态与累计充值档位，`getReward` 按积分领取。
+- 订单 `orderInfo.state = "已发货"`（原服点击后为"待发货"，需真实支付回调）。
 
 ---
 
