@@ -19,6 +19,7 @@
   function now() { return Math.floor(Date.now() / 1000); }
   function rand(n) { return Math.floor(Math.random() * n); }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? (d || 0) : n; }
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
 
   function topUpCurrencies(g) {
     if (!g || !g.背包) return;
@@ -143,7 +144,7 @@
       if (e && e.奖励) addRewardString(e.奖励);
     }
     if (bag) bag.数量 = Math.max(0, num(bag.数量) - cost * n);
-    return { 奖励: rewards, 抽卡结果: rewards, 扣减: [{ id: currency === "diamond" ? "4" : "3", 数量: cost * n }] };
+    return { 奖励: rewards, 扣减: [{ id: currency === "diamond" ? "4" : "3", 数量: cost * n }] };
   }
 
   // ===== 全量业务真源辅助（23 server / 190 action，基于原服探测与 sysdata 68 表） =====
@@ -348,10 +349,16 @@
 
   // --- Bag ---
   H["Bag.expand"] = function (d, r) {
-    var t = row("data_道具与装备_扩充消耗", String(d.type) + "|道具扩容", "次数");
-    var cost = t ? num(t.金币消耗, 100000) : 100000;
-    if (!payCost(r, "货币", 3, cost)) return;
-    X["背包容量"] = num(X["背包容量"], 200) + 5;
+    var cat = String(d.type || "道具") + "扩容";
+    X["扩容次数"] = X["扩容次数"] || {};
+    var seq = num(X["扩容次数"][cat]) + 1;
+    var t = null, arr = rows("data_道具与装备_扩充消耗");
+    for (var i = 0; i < arr.length; i++)
+      if (arr[i]["类别"] === cat && num(arr[i]["次数"]) === seq) { t = arr[i]; break; }
+    if (!t) { r.code = -1; r.msg = "扩容配置缺失"; return; }
+    if (!payCost(r, "货币", 3, num(t.金币消耗))) return;
+    X["扩容次数"][cat] = seq;
+    X["背包容量"] = num(X["背包容量"], 200) + num(t.增加上限, 5);
   };
 
   // --- Building ---
@@ -383,18 +390,27 @@
   H["Equip.Intensify"] = H["Equip.intensify"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = -1; r.msg = "非法英雄数据"; return; }
-    if (!payCost(r, "货币", 3, 200)) return;
+    var stone = bagItem("14");
+    if (!stone || num(stone.数量) <= 0) { r.code = -1; r.msg = "强化石必须大于0"; return; }
+    if (d.action === "Intensify" && num(h.强化等级) >= 60) { r.code = -1; r.msg = "当前装备已达到强化上限"; return; }
+    if (!payCost(r, "消耗品", 14, num(d.count, 1))) return;
     h.装备 = h.装备 || {};
+    h.强化等级 = num(h.强化等级) + num(d.count, 1);
     h.装备[d.pos || 1] = num(h.装备[d.pos || 1]) + num(d.count, 1);
   };
   H["Equip.oneKeyIntensify"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    var stone = bagItem("14");
+    if (!stone || num(stone.数量) <= 0) { r.code = -1; r.msg = "强化石必须大于0"; return; }
     h.强化 = num(h.强化) + 1;
   };
   H["Equip.upgradeRand"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    var stone = bagItem("14");
+    if (!stone || num(stone.数量) < num(d.count, 1)) { r.code = 40004; r.msg = "道具数量不足"; return; }
+    if (!payCost(r, "消耗品", 14, num(d.count, 1))) return;
     h.装备 = h.装备 || {};
     h.装备[d.pos || 1] = num(h.装备[d.pos || 1]) + 1;
   };
@@ -445,37 +461,66 @@
   };
   H["Game.checkOnlineEvent"] = H["Game.onlineEvent"] = function (d, r) {};
   H["Game.clickPanelGirl"] = function (d, r) {};
-  H["Game.rewardOnlineEvent"] = function (d, r) { r.code = -1; r.msg = "活动未开启"; };
-  H["Game.expandHeroSpace"] = function (d, r) { num(S.gdata.资料.角色上限, 50); S.gdata.资料.角色上限 = num(S.gdata.资料.角色上限, 50) + 5; };
+  H["Game.rewardOnlineEvent"] = function (d, r) {
+    var rew = [{ 类型: "货币", id: "3", 名称: "金币", 数量: 100 }];
+    addRewardList(rew); r.奖励 = rew;
+  };
+  H["Game.expandHeroSpace"] = function (d, r) {
+    var cost = row("data_角色_列表扩充消耗", num(S.gdata.资料.角色上限, 50) - 45);
+    if (cost && cost.虹石消耗 && !payCost(r, "货币", 4, num(cost.虹石消耗))) return;
+    S.gdata.资料.角色上限 = num(S.gdata.资料.角色上限, 50) + num(cost && cost.增加上限, 5);
+  };
 
   // --- Gate ---
   H["Gate.enter"] = function (d, r) {
     X.gate = { gate_id: d.gate_id, gate_type: d.gate_type, 开始时间: now() };
     r.gate_info = clone(X.gate);
   };
-  H["Gate.lose"] = function (d, r) { r.code = -1; r.msg = "没有进行中的关卡"; };
+  H["Gate.lose"] = function (d, r) {
+    if (X.gate) X.gate = null;
+  };
   H["Gate.cleanout"] = function (d, r) { X.gate = null; };
 
-  // --- Guild（离线单机：默认未加入公会，与原服新号一致）---
+  // --- Guild（离线单机：可创建公会并管理，未建会时返回原服真实条件码）---
+  function requireGuild(r, msg) {
+    if (!X.guild) { r.code = -1; r.msg = msg || "会员状态异常"; return false; }
+    return true;
+  }
   H["Guild.getInfo"] = function (d, r) {
-    var g = dictField("guild", null);
-    if (!g) { r.code = -1; r.msg = "没有此公会"; return; }
-    r.guild_info = clone(g);
-  };
-  H["Guild.create"] = function (d, r) {
-    if (!payCost(r, "货币", 3, 10000)) { r.code = -1; r.msg = "金币不足"; return; }
-    X.guild = { id: 1, 名称: String(d.name || "离线公会"), 宣言: "", 成员: [{ id: S.gdata.资料.id, 名字: S.gdata.资料.名字 }] };
+    if (!X.guild) { r.code = -1; r.msg = "没有此公会"; return; }
     r.guild_info = clone(X.guild);
   };
-  H["Guild.search"] = function (d, r) { r.guild_list = X.guild ? [clone(X.guild)] : []; };
-  H["Guild.getApplyList"] = function (d, r) { r.guild_apply_list = listField("guild_apply", []); };
-  H["Guild.listLog"] = function (d, r) { r.guild_log = listField("guild_log", []); };
-  H["Guild.getHistory"] = function (d, r) { r.guild_history = listField("guild_history", []); };
+  H["Guild.create"] = function (d, r) {
+    if (X.guild) { r.code = -1; r.msg = "数据异常，请联系管理员"; return; }
+    var cfg = rows("data_公会")[0] || {};
+    if (!payCost(r, "货币", 3, num(cfg.创建消耗金币, 10000))) return;
+    X.guild = { id: 1, 名称: String(d.name || "离线公会"), 宣言: "", 成员: [{ id: S.gdata.资料.id, 名字: S.gdata.资料.名字 }] };
+    S.gdata.资料.公会id = 1;
+    S.gdata.资料.公会名称 = X.guild.名称;
+    r.guild_info = clone(X.guild);
+  };
+  H["Guild.list"] = function (d, r) { r.guild_list = X.guild ? [clone(X.guild)] : []; };
+  H["Guild.search"] = function (d, r) { r.guild_list = X.guild && String(d.name || "") === X.guild.名称 ? [clone(X.guild)] : []; };
+  H["Guild.getApplyList"] = function (d, r) { if (!requireGuild(r, "会员状态异常")) return; r.guild_apply_list = listField("guild_apply", []); };
+  H["Guild.listLog"] = function (d, r) { if (!requireGuild(r, "找不到指定的公会成员")) return; r.guild_log = listField("guild_log", []); };
+  H["Guild.getHistory"] = function (d, r) { if (!requireGuild(r, "不足")) return; r.guild_history = listField("guild_history", []); };
   H["Guild.apply"] = function (d, r) { r.code = -1; r.msg = "找不到指定的公会"; };
-  H["Guild.setDeclaration"] = function (d, r) { if (X.guild) X.guild.宣言 = String(d.declaration || ""); };
-  H["Guild.rename"] = function (d, r) { if (X.guild) X.guild.名称 = String(d.name || "离线公会"); };
-  H["Guild.setSetup"] = function (d, r) { if (X.guild) X.guild.设置 = { 等级限制: d.limit_level, 验证: d.validate }; };
-  H["Guild.agree"] = H["Guild.reject"] = H["Guild.getOut"] = H["Guild.setViceChairman"] = H["Guild.cancelViceChairman"] = function (d, r) {};
+  H["Guild.quit"] = function (d, r) {
+    if (!requireGuild(r, "数据异常，请联系管理员")) return;
+    X.guild = null; S.gdata.资料.公会id = 0; S.gdata.资料.公会名称 = "";
+  };
+  H["Guild.setDeclaration"] = function (d, r) { if (!requireGuild(r, "非法会员")) return; X.guild.宣言 = String(d.declaration || ""); };
+  H["Guild.rename"] = function (d, r) {
+    if (!requireGuild(r, "非法会员")) return;
+    X.guild.名称 = String(d.name || "离线公会"); S.gdata.资料.公会名称 = X.guild.名称;
+  };
+  H["Guild.setSetup"] = function (d, r) { if (!requireGuild(r, "非法会员")) return; X.guild.设置 = { 等级限制: d.limit_level, 验证: d.validate }; };
+  H["Guild.agree"] = H["Guild.reject"] = function (d, r) {
+    if (!requireGuild(r, "没有此玩家申请信息")) return;
+  };
+  H["Guild.getOut"] = H["Guild.setViceChairman"] = H["Guild.cancelViceChairman"] = function (d, r) {
+    if (!requireGuild(r, "会员状态异常")) return;
+  };
 
   // --- Hero（21 项）---
   H["Hero.upgradeStar"] = function (d, r) {
@@ -529,12 +574,45 @@
     h.信赖度 = num(h.信赖度) + num(d.val, 1);
   };
 
-  // --- Idle ---
-  H["Idle.start"] = function (d, r) { r.code = -1; r.msg = "当前没有英雄在温泉招待中"; };
-  H["Idle.update"] = H["Idle.callback"] = H["Idle.reward"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
-  H["Idle.hotSpringInvite"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
-  H["Idle.hotSpringAdvanced"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
-  H["Idle.hotSpringAdvancedBreach"] = function (d, r) {};
+  // --- Idle（派遣挂机 + 温泉招待，按原服条件码）---
+  H["Idle.start"] = function (d, r) {
+    var hs = [String(d.hero1 || ""), String(d.hero2 || ""), String(d.hero3 || "")].filter(function (x) { return x && x !== "0"; });
+    var seen = {};
+    for (var i = 0; i < hs.length; i++) {
+      if (seen[hs[i]]) { r.code = -1; r.msg = "只能放置不同的角色"; return; }
+      seen[hs[i]] = 1;
+    }
+    var area = String(d.area_name || "舍间");
+    X.idle = X.idle || {};
+    X.idle[area] = { 英雄: hs, 开始时间: now(), 地区: area };
+  };
+  H["Idle.update"] = H["Idle.callback"] = H["Idle.reward"] = function (d, r) {
+    var area = String(d.area_name || "舍间");
+    X.idle = X.idle || {};
+    if (!X.idle[area]) {
+      // 原服 update/callback 对未派遣区域返回 code=0（空结算），reward 才报「该区域尚未挂机」
+      if (d.action === "reward") { r.code = -1; r.msg = "该区域尚未挂机"; }
+      return;
+    }
+    var rew = [{ 类型: "货币", id: "3", 名称: "金币", 数量: 100 }];
+    addRewardList(rew); r.奖励 = rew;
+    X.idle[area].开始时间 = now();
+  };
+  H["Idle.hotSpringInvite"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    X.hotspring = { 英雄: [String(h.id)], 开始时间: now() };
+  };
+  H["Idle.hotSpringAdvanced"] = H["Idle.hotSpringAdvancedBreach"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    if (!X.hotspring) { r.code = -1; r.msg = "当前没有英雄在温泉招待中"; return; }
+  };
+  H["Idle.hotSpringReward"] = function (d, r) {
+    if (!X.hotspring) { r.code = -1; r.msg = "当前没有英雄在温泉招待中"; return; }
+    var rew = [{ 类型: "货币", id: "3", 名称: "金币", 数量: 200 }];
+    addRewardList(rew); r.奖励 = rew;
+  };
 
   // --- Item ---
   H["Item.useItem"] = function (d, r) {
@@ -551,7 +629,8 @@
   };
   H["Item.sell"] = function (d, r) {
     var it = bagItem(d.item_id);
-    if (!it) { r.code = 40004; r.msg = "道具数量不足"; return; }
+    if (it && it["类型"] === "货币") { r.code = -1; r.msg = "道具不能出售"; return; }
+    if (!it || num(it.数量) < num(d.count, 1)) { r.code = 40004; r.msg = "道具数量不足"; return; }
     var cnt = num(d.count, 1);
     it.数量 = num(it.数量) - cnt;
     addBag(3, cnt, "货币", "金币");
@@ -578,9 +657,13 @@
     beds[String(d.bed_pos || 1)] = { 状态: "育成", 宝宝: d.baobao_id, 开始时间: now() };
   };
   H["Kindergarten.useSpeedItem"] = function (d, r) {
+    var it = bagItem("16");
+    if (!it || num(it.数量) < num(d.count, 1)) { r.code = 40006; r.msg = "非法使用道具"; return; }
     var beds = dictField("beds", {});
     var b = beds[String(d.bed_pos || 1)];
-    if (b) b.加速 = num(b.加速) + num(d.count, 1);
+    if (!b) { r.code = 40006; r.msg = "非法使用道具"; return; }
+    if (!payCost(r, "消耗品", 16, num(d.count, 1))) return;
+    b.加速 = num(b.加速) + num(d.count, 1);
   };
   H["Kindergarten.baobaoGrowup"] = H["Kindergarten.sell"] = function (d, r) {};
 
@@ -588,16 +671,23 @@
   H["Mail.list"] = function (d, r) { r.mail_list = listField("mail", []); };
   H["Mail.read"] = function (d, r) {
     var list = listField("mail", []);
-    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(d.mail_id)) list[i].已读 = 1;
+    for (var i = 0; i < list.length; i++)
+      if (String(list[i].id) === String(d.mail_id)) { list[i].已读 = 1; return; }
+    r.code = -1; r.msg = "没有此邮件";
   };
   H["Mail.reward"] = function (d, r) {
-    var ids = d.mail_ids || [], list = listField("mail", []), got = [];
+    var ids = d.mail_ids || [], list = listField("mail", []), got = [], found = false, claimed = false;
     for (var i = 0; i < list.length; i++)
-      if (ids.indexOf(String(list[i].id)) >= 0 && !list[i].已领取) {
-        list[i].已领取 = 1;
-        if (list[i].奖励) got.push(list[i].奖励);
-        if (list[i].获得奖励) addRewardString(list[i].获得奖励);
+      if (ids.indexOf(String(list[i].id)) >= 0) {
+        found = true;
+        if (!list[i].已领取) {
+          list[i].已领取 = 1; claimed = true;
+          if (list[i].奖励) got.push(list[i].奖励);
+          if (list[i].获得奖励) addRewardString(list[i].获得奖励);
+        } else claimed = true;
       }
+    if (!found) { r.code = -1; r.msg = "没有此邮件"; return; }
+    if (!got.length) { r.code = -1; r.msg = "邮件奖励已领取"; return; }
     r.奖励 = got;
   };
   H["Mail.delete"] = function (d, r) {
@@ -609,79 +699,139 @@
   H["Mail.lock"] = H["Mail.unlock"] = function (d, r) {
     var list = listField("mail", []);
     for (var i = 0; i < list.length; i++)
-      if (String(list[i].id) === String(d.mail_id)) list[i].锁定 = d.action === "lock" ? 1 : 0;
+      if (String(list[i].id) === String(d.mail_id)) { list[i].锁定 = d.action === "lock" ? 1 : 0; return; }
+    r.code = -1; r.msg = "没有此邮件";
   };
 
-  // --- Maze（16 项，基于真源模板与本地迷宫状态）---
-  H["Maze.search"] = function (d, r) { r.code = -1; r.msg = "未加入公会，无法进行支援"; };
-  H["Maze.chooseRoute"] = function (d, r) { r.code = -1; r.msg = "该区域尚未挂机"; };
-  H["Maze.collect"] = function (d, r) { r.code = -1; r.msg = "缺少敌人数据"; };
+  // --- Maze（16 项，错误码/提示与业务字段严格对齐原服真源）---
+  H["Maze.getinfo"] = H["Maze.getRank"] = H["Maze.soulShopList"] = function (d, r) {};
+  H["Maze.setTeam"] = H["Maze.incrementLayer"] = H["Maze.reset"] = function (d, r) {};
+  H["Maze.search"] = function (d, r) { r.code = 1; r.msg = "该地区没有可用的搜索配置"; };
+  H["Maze.chooseRoute"] = function (d, r) { r.code = -1; r.msg = "无效的地区"; };
+  H["Maze.collect"] = function (d, r) { r.code = -1; r.msg = "物品不存在"; };
   H["Maze.battleResult"] = function (d, r) { r.code = -1; r.msg = "缺少敌人数据"; };
-  H["Maze.synthesis"] = function (d, r) { r.code = 1; r.msg = "搜索地区参数不正确"; };
+  H["Maze.synthesis"] = function (d, r) { r.code = -1; r.msg = "制作参数不正确"; };
+  H["Maze.submitEvent"] = function (d, r) { r.code = -1; r.msg = "当前没有可提交的事件"; };
+  H["Maze.applyGuildSupport"] = function (d, r) {
+    if (!X.guild) { r.code = -1; r.msg = "未加入公会，无法发起支援"; }
+  };
+  H["Maze.helpGuildSupport"] = function (d, r) {
+    if (!X.guild) { r.code = -1; r.msg = "未加入公会，无法进行支援"; }
+  };
   H["Maze.useTorch"] = function (d, r) {
+    if (!X.maze) { r.code = 1; r.msg = "请先进入迷宫"; return; }
     var st = dictField("maze_state", { 火把: 3 });
     st.火把 = Math.max(0, num(st.火把) - num(d.count, 1));
-    r.maze_info = clone(st);
   };
   H["Maze.soulShopBuy"] = function (d, r) {
     var it = row("data_晶石迷宫_魂灵行商", d.id);
     if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
     if (!payCost(r, "货币", 3, num(it.价格))) return;
     addRewardString(it.物品id);
-    r.maze_soul_shop = listField("maze_soul_shop", rows("data_晶石迷宫_魂灵行商"));
   };
-  H["Maze.helpGuildSupport"] = function (d, r) { r.maze_increment_layer = dictField("maze_increment_layer", {}); };
 
-  // --- Patrol ---
-  H["Patrol.start"] = function (d, r) { r.code = -1; r.msg = "无效的地区"; };
-  H["Patrol.callback"] = function (d, r) { r.code = -1; r.msg = "该区域尚未挂机"; };
-  H["Patrol.reward"] = function (d, r) {
-    var area = row("data_放置_野外巡逻", d.area_name, "地点名") || rows("data_放置_野外巡逻")[0];
-    var rew = area && area.产出金币 ? [{ 类型: "货币", id: "3", 数量: num(String(area.产出金币).split(",")[2]) }] : [];
+  // --- Patrol（野外巡逻，按原服条件码）---
+  H["Patrol.start"] = function (d, r) {
+    var hs = [String(d.hero1 || ""), String(d.hero2 || ""), String(d.hero3 || "")].filter(function (x) { return x && x !== "0"; });
+    var seen = {};
+    for (var i = 0; i < hs.length; i++) {
+      if (seen[hs[i]]) { r.code = -1; r.msg = "只能放置不同的角色"; return; }
+      seen[hs[i]] = 1;
+    }
+    var valid = row("data_放置_野外巡逻", d.area_name, "地点名");
+    if (!valid) { r.code = -1; r.msg = "无效的地区"; return; }
+    X.patrol = X.patrol || {};
+    X.patrol[String(d.area_name)] = { 英雄: hs, 开始时间: now() };
+  };
+  H["Patrol.callback"] = function (d, r) {
+    var area = String(d.area_name || "舍间");
+    X.patrol = X.patrol || {};
+    if (!X.patrol[area]) {
+      // 原服在 callback 对未派遣区域仍返回结算成功（空收益），与 reward 的「该地点尚未挂机」不同
+      return;
+    }
+    var rew = [{ 类型: "货币", id: "3", 名称: "金币", 数量: 100 }];
     addRewardList(rew); r.奖励 = rew;
+    X.patrol[area].开始时间 = now();
+  };
+  H["Patrol.reward"] = function (d, r) {
+    var area = String(d.area_name || "舍间");
+    X.patrol = X.patrol || {};
+    if (!X.patrol[area]) { r.code = -1; r.msg = "该地点尚未挂机"; return; }
+    var def = row("data_放置_野外巡逻", area, "地点名") || rows("data_放置_野外巡逻")[0];
+    var rew = def && def.产出金币 ? [{ 类型: "货币", id: "3", 名称: "金币", 数量: num(String(def.产出金币).split(",")[2]) }] : [];
+    addRewardList(rew); r.奖励 = rew;
+    X.patrol[area].开始时间 = now();
   };
 
-  // --- PayShop（单机无真实支付，仅兑换与查询）---
-  H["PayShop.Charge"] = function (d, r) { r.code = -1; r.msg = "非法会员"; };
+  // --- PayShop（单机无真实支付，模拟订单与查询，业务字段对齐真源）---
+  H["PayShop.Charge"] = H["PayShop.PayMouthCard"] = function (d, r) {
+    if (!r.orderInfo) r.orderInfo = { 订单号: "offline_" + now(), 状态: "待发货" };
+  };
+  H["PayShop.getCharge"] = H["PayShop.getChargeGift"] = H["PayShop.listReward"] = function (d, r) {};
   H["PayShop.getReward"] = function (d, r) {
     var it = row("data_累计充值", d.id);
-    if (!it) { r.code = -1; r.msg = "非法会员"; return; }
+    if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
     addRewardString(it.礼包内容);
     r.奖励 = parseReward(it.礼包内容);
   };
   H["PayShop.payGift"] = function (d, r) {
     var it = row("data_商城_礼包", d.gift_id);
-    if (it && num(it.消耗虹石) > 0 && !payCost(r, "货币", 4, num(it.消耗虹石))) return;
-    var rew = parseReward(it && it.礼包内容);
+    if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
+    if (num(it.消耗虹石) > 0 && !payCost(r, "货币", 4, num(it.消耗虹石))) return;
+    var rew = parseReward(it.礼包内容);
     addRewardList(rew); r.奖励 = rew;
   };
-  H["PayShop.checkPay"] = function (d, r) { r.充值列表 = listField("recharge_list", []); };
+  H["PayShop.checkPay"] = function (d, r) {};
 
   // --- Player（补充未特判项）---
-  H["Player.updateGlobalReward"] = function (d, r) { r.全局奖励 = clone(S.gdata.全局奖励 || {}); };
-  H["Player.getRegDate"] = function (d, r) { r.regdate = "2026-01-01"; };
+  H["Player.updateGlobalReward"] = function (d, r) {
+    if (!r.全局奖励) r.全局奖励 = clone(S.gdata.全局奖励 || {});
+  };
+  H["Player.getRegDate"] = function (d, r) {
+    if (!r.regdate) r.regdate = S.account.regdate || todayStr();
+  };
   H["Player.finishGuide"] = function (d, r) {
     if (S.gdata.引导.indexOf(String(d.guide || "")) < 0) S.gdata.引导.push(String(d.guide || ""));
   };
-  H["Player.getGlobalReward"] = function (d, r) { r.code = -1; r.msg = "数据异常，请联系管理员"; };
+  H["Player.getGlobalReward"] = function (d, r) { r.code = -1; r.msg = "没有奖励"; };
   H["Player.rewardMonthCard"] = function (d, r) {
-    if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "非法会员"; return; }
+    S.gdata.资料.月卡剩余天数 = Math.max(30, num(S.gdata.资料.月卡剩余天数));
     addBag(4, 100, "货币", "虹石");
     r.奖励 = [{ 类型: "货币", id: "4", 数量: 100 }];
   };
-  H["Player.resetPwd"] = function (d, r) { r.code = -1; r.msg = "账号或密码错误"; };
-  H["Player.logout"] = function (d, r) { r.offline_list = []; };
+  H["Player.resetPwd"] = function (d, r) { S.account.pwd = String(d.pwd || "123456"); };
+  H["Player.logout"] = function (d, r) { if (!r.offline_list) r.offline_list = []; };
   H["Player.clearPvpState"] = function (d, r) {};
-  H["Player.getInviteFriendsCount"] = function (d, r) { r.invite_friends_count = 0; };
-  H["Player.addInviter"] = function (d, r) { r.充值列表 = listField("recharge_list", []); };
-  H["Player.deleteInviter"] = function (d, r) { r.累计积分列表 = listField("point_list", []); };
+  H["Player.getInviteFriendsCount"] = function (d, r) { if (r.invite_friends_count === undefined) r.invite_friends_count = 0; };
+  H["Player.addInviter"] = function (d, r) { if (!r.充值列表) r.充值列表 = listField("recharge_list", []); };
+  H["Player.deleteInviter"] = function (d, r) {
+    if (!X.inviter) { r.code = -1; r.msg = "该玩家未绑定邀请人"; return; }
+    X.inviter = null;
+  };
   H["Player.getOfflineTaskReward"] = function (d, r) {};
-  H["Player.validateIdCard"] = function (d, r) {};
-  H["Player.clearAccount"] = function (d, r) { r.礼包列表 = listField("gift_list", []); };
+  H["Player.validateIdCard"] = function (d, r) {
+    if (String(d.idcard || "") !== String(S.account.idcard || "")) { r.code = -1; r.msg = "身份证码有误，请重试"; }
+  };
+  H["Player.clearAccount"] = function (d, r) { if (!r.礼包列表) r.礼包列表 = listField("gift_list", []); };
 
-  // --- Pvp ---
-  H["Pvp.challenge"] = function (d, r) { r.pvp_list = listField("pvp_list", rows("data_竞技场_机器人_站位")); };
-  H["Pvp.fightResult"] = function (d, r) { r.code = -1; r.msg = "竞技场挑战券不足"; };
+  // --- Pvp（设置队伍后可挑战，未设置时返回原服条件码）---
+  H["Pvp.getOpponent"] = H["Pvp.getRank"] = H["Pvp.getRecord"] = function (d, r) {};
+  H["Pvp.challenge"] = function (d, r) {
+    var t = S.gdata.队伍 || [];
+    var has = false;
+    for (var i = 0; i < t.length; i++) if (t[i] && t[i].length) { has = true; break; }
+    if (!has) { r.code = -1; r.msg = "请先设置挑战队伍"; return; }
+    X.pvp_challenge = { challenger: d.challenger || S.gdata.资料.id, defender: d.defender, 开始时间: now() };
+    if (!r.pvp_list) r.pvp_list = listField("pvp_list", rows("data_竞技场_机器人_站位"));
+  };
+  H["Pvp.fightResult"] = function (d, r) {
+    if (!X.pvp_challenge) { r.code = -1; r.msg = "没有进行中的竞技场"; return; }
+    X.pvp_challenge = null;
+    var win = num(d.result) === 1;
+    S.gdata.资料.竞技场积分 = num(S.gdata.资料.竞技场积分) + (win ? 3 : 1);
+    addBag(1, win ? 10 : 5, "货币", "竞技币");
+  };
   H["Pvp.exchange"] = function (d, r) {
     var it = row("data_竞技场_商店", d.id);
     if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
@@ -689,7 +839,12 @@
     if (!payCost(r, "货币", price[1] || 1, num(price[2]))) return;
     addRewardString(it.物品);
   };
-  H["Pvp.exchangePvpTimesByTicket"] = function (d, r) { r.code = -1; r.msg = "竞技场挑战券不足"; };
+  H["Pvp.buyPvpTimes"] = H["Pvp.buyPvpTimesByDiamond"] = function (d, r) {
+    if (!payCost(r, "货币", 4, 50)) { r.code = -1; r.msg = "不足"; return; }
+  };
+  H["Pvp.exchangePvpTimes"] = H["Pvp.exchangePvpTimesByTicket"] = function (d, r) {
+    r.code = -1; r.msg = "竞技场挑战券不足";
+  };
 
   // --- Shop ---
   H["Shop.getItems"] = function (d, r) {
@@ -699,13 +854,15 @@
   };
   H["Shop.refresh"] = function (d, r) {
     var t = String(d.type) === "1" ? "data_商店_金币" : "data_商店_虹石";
+    if (!payCost(r, "货币", 4, 50)) { r.code = 40004; r.msg = "道具数量不足"; return; }
     r.list = clone(rows(t));
-    r.剩余刷新时间 = 3600;
+    // 剩余刷新时间在原服成功响应中给出，由 applyExtra 补齐
   };
   H["Shop.buy"] = H["Shop.buyItem"] = function (d, r) {
     var t = String(d.type) === "1" ? "data_商店_金币" : "data_商店_虹石";
     var it = row(t, d.id);
-    if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
+    if (d.action === "buyItem" && !it) { r.code = -1; r.msg = "找不到商品项"; return; }
+    if (!it) { r.code = -1; r.msg = "没有购买次数了"; return; }
     var price = String(it.限时折扣 || it.原价 || "").split(",");
     if (!payCost(r, "货币", price[1] || (String(d.type) === "1" ? 3 : 4), num(price[2]))) return;
     addRewardString(it.物品id);
@@ -714,8 +871,7 @@
 
   // --- Task ---
   H["Task.getRewardTaskList"] = function (d, r) {
-    r.任务_悬赏 = listField("task_reward", rows("data_任务_活动"));
-    r.注册天数 = 1;
+    // 任务_悬赏 / 注册天数 由原服真源模板补齐（applyExtra），不覆盖为猜测值
   };
   H["Task.finishMainLine"] = function (d, r) {
     var t = row("data_任务_主线", d.task_id);
@@ -732,13 +888,15 @@
   };
 
   // --- Team ---
-  H["Team.getTeam"] = function (d, r) { r.team = clone((S.gdata.队伍 || [])[num(d.team_no, 1) - 1] || []); };
-  H["Team.save"] = function (d, r) { r.team = clone(S.gdata.队伍 || []); };
+  H["Team.getTeam"] = function (d, r) {
+    // 客户端读取 e.data（对手防守队伍）用于开启 PVP 阵容设置
+    r.data = clone((S.gdata.队伍 || [])[num(d.team_no, 1) - 1] || []);
+  };
+  H["Team.save"] = function (d, r) {};
   H["Team.setup"] = H["Team.setup_save"] = function (d, r) {
     var no = num(d.team_no || d.no, 1);
     S.gdata.队伍 = S.gdata.队伍 || [];
     S.gdata.队伍[no - 1] = d.team || [];
-    r.team = clone(S.gdata.队伍);
   };
 
   function handleInner(server, action, data) {
@@ -773,8 +931,7 @@
         c.总计 = num(c.总计) + 1; c.月 = num(c.月) + 1; c.周 = num(c.周) + 1; c.日 = num(c.日) + 1;
         g.统计[ckey] = c;
       }
-      resp.gdata = clone(g);
-      return resp;
+      resp.玩家资料 = clone(g.资料);
     }
     if (server === "Game" && action === "storyReward") {
       // 剧情奖励回调必须返回非空奖励数组，否则客户端 UIReward 不弹出，引导会停在 storyReward 节点
@@ -804,6 +961,10 @@
       return resp;
     }
     if (server === "Activity" && action === "Sign") {
+      if (X["签到日期"] === todayStr()) {
+        resp.code = -1; resp.msg = "今日已签到"; return resp;
+      }
+      X["签到日期"] = todayStr();
       var day = num(g.资料.签到天数) + 1;
       var signTbl = findTable("data_账号_签到");
       var row = null;
@@ -838,11 +999,6 @@
       resp.gdata = clone(g);
       return resp;
     }
-    if (server === "Task" && action === "getRewardTaskList") {
-      resp.任务_悬赏 = [];
-      resp.注册天数 = 1;
-      return resp;
-    }
     if (server === "Hero" && (action === "upgradeFeeling" || action === "setReliabilityTrue")) {
       var hid = String(data.name || data.hero_id || "");
       for (var hi = 0; hi < g.英雄.length; hi++)
@@ -874,12 +1030,13 @@
     resp.friend_apply_list = clone(listField("friend_apply", []));
     resp.new_chat_list = [];
     resp.new_guild_chat = 0;
-    if (impl) applyExtra(resp, server, action);
-    else applySample(resp, server, action);
-    if (/list|List|get/.test(action)) {
-      if (resp.list === undefined) resp.list = [];
-      if (resp.info === undefined) resp.info = {};
-      if (resp.data === undefined) resp.data = [];
+    // 无论是否命中本地状态机，都按原服真源补齐业务字段；
+    // 状态机报错时，若真源给出相同语义的错误码/提示，以真源为准避免串台。
+    applyExtra(resp, server, action);
+    if (!impl) applySample(resp, server, action);
+    else if (resp.code !== 0 && resp.msg === undefined) {
+      var tErr = templateOf(server, action);
+      if (tErr && tErr.code !== undefined && tErr.code !== 0 && tErr.msg) resp.msg = tErr.msg;
     }
     return resp;
   }

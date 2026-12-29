@@ -5,14 +5,18 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,078,774 B | `ca88860da1f7796337c5308f72547ac1eca8c87746293e491090bb31aa568c95` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层与完整英雄对象结构 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,375,957 B | `f9082d8d664e86eeec2bbbed24d8b7211b501d64b4ac3509cf3e9fdc07fffb28` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、完整英雄对象结构与原服全功能真源对齐 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `6fd64991a80670eef003d4596977436a6b8a576259c3edb30c93c079c63ce2c8` |
+| `game/patch/offline-server.js` | `fab5b85133c400c78f3b87d0576993f74a507798993680bbb048b3a34d70f1c5` |
 | `game/tools/build_offline.py` | `ccf29727d672c98986dd6f61d2c463ab7275f0eab8584aef63baa83a4657afc5` |
+| `game/tools/gen_action_samples.py` | `a8afcaf59d287db20b0197e1a7724e10bdf1e728d10c7de8f05d64abd340fc15` |
+| `game/tools/shadow_probe.py` | `dfe81010857b564e37ccc6b2cc5d86d208c08bfa9711e85501e40dccf749d78f` |
+| `game/tools/shadow_diff.js` | `727ef6a91053544350b732adf5a81fff66925b6d662a67a8efcf09b27fdc056b` |
+| `game/tools/harness.js` | `c32b5bd6e2325707566e91d8fa787753bd07fbc015e1b840b73f39c72772244c` |
 | `game/tools/decompile_all.py` | `4da6c1dce1f5d6eef2d9a045e4ba1169fbf407d425505a25739bfdc1b769d77b` |
 | `game/data/asset-index.json` | `1c6683cba2d18a3d946b9df077fbe460abce33c37986832c6157ef9536356bdc` |
 
@@ -23,7 +27,7 @@
 | `game/data/action-catalog.json` | `57fd05c978b07fc5edde60fe97e63dbb48bf7e1efa2c3a30a228474ec049487e` | 静态提取 190 处 `wsSend` / 236 处 `bindMessage` / 196 个唯一 `(server, action)` |
 | `game/data/action-schemas.json` | `3ad0dc78400fa6b16260b2f0bf850d61218137d0e897a48fb8008315a11d4226` | 原服两轮探测 189 个 action 的真实响应结构、code/msg |
 | `game/data/action-rules.json` | `0abb78f0f794455b38a1ec94a0306046116f1fe73c5317f8ef3047ede8b5b3c5` | 压缩规则表（189 条，含请求参数与额外响应字段） |
-| `game/data/action-samples.json` | `f41289990d803c07bfb1f643048b3f3fad661fbb6a3d694d0e65c9d84f0ecbf2` | 注入 APK 的原服真实响应模板库（189 条，98 条 code0） |
+| `game/data/action-samples.json` | `97479a2e3b2d05ff4961d3f2d109eebbf13b07aefbdf7bc458bd996f89bc5bca` | 注入 APK 的原服真实响应模板库（190 条，128 条 code0，56 条含真实业务字段；合并严格匹配影子探测） |
 
 ## L0 单一数值真源
 

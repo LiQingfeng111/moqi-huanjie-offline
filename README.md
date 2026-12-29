@@ -42,31 +42,25 @@
 
 ---
 
-## 3. 未解锁 / 未闭环清单（如实登记）
+## 3. 全功能对照与有意差异
 
-协议与响应层已 **190/190 按原服真源覆盖**（141 个本地状态机 + 189 条原服真实响应模板），但以下重度玩法在全新初始存档下**尚未逐屏实机跑通闭环**，原服新号本身在这些条件下也返回业务错误码，离线版忠实还原：
+已用 **原服影子玩家（独立随机账号，201 步真实开局 + 190 个 `wsSend` 全量动作，响应按 `server`/`action` 严格匹配）** 逐字段对照离线单机版，并修复所有可修复的行为差异。完整矩阵、量化结果与复现命令见 [`docs/DIFF-MATRIX.md`](docs/DIFF-MATRIX.md)。
 
-1. **公会（`Guild.*`）**：初始 `公会id=0`；创建/加入后的管理、成员审批、公会战未逐屏实测。
-2. **晶石迷宫深层（`Maze.chooseRoute` / `synthesis` / `applyGuildSupport` / `battleResult`）**：入口可打开，深层事件/合成/公会支援需对应进度与道具，完整闭环未实测。
-3. **竞技场（`Pvp.challenge` / `fightResult` / `exchange*`）**：新号缺挑战券与解锁条件，保留原服「竞技场挑战券不足」提示，实际对战与排名结算未实测。
-4. **放置挂机与温泉招待（`Idle.*`）**：需先派遣英雄/解锁区域，收益与招待全流程未实测。
-5. **幼儿园育成（`Kindergarten.*`）**：床位扩建、宝宝培养与加速依赖序章/新手阶段交互，完整链路未逐项验证。
-6. **装备强化/合成与英雄进阶（`Equip.*` / `Hero.upgrade*` / `Item.mix*`）**：响应已按真源覆盖，具体材料组合未逐屏实测。
-7. **好友与聊天（`Friend.*` / `Chat.*`）**：无其他真实玩家，仅保留空列表与本地响应，无法做双人交互。
-8. **充值与月卡（`PayShop.*` / `Activity.RewardMouthCard`）**：仅模拟响应，月卡/礼包领取依赖购买状态。
+已实现本地闭环并按原服条件码对齐的主要玩法：公会创建与管理、竞技场对手/排行/挑战结算、放置挂机与温泉招待、野外巡逻、幼儿园育成与加速、装备强化与英雄进阶、晶石迷宫状态/魂灵行商/公会支援、商城限购与刷新、任务/签到/邮件/好友、充值/月卡模拟订单。
 
-### 单机模式有意屏蔽（非缺陷）
+### 单机模式有意差异（非缺陷）
 
-- TapTap 登录与 TapSDK 签名校验 → 改用 beta 本地账号系统
-- 热更新 → 直接使用包内资源
-- 广告、真实支付、云存档、Bugly 上报
-- 联网排行榜与实时聊天
+- TapTap 登录与 TapSDK 签名校验 → 改用 beta 本地账号系统；版本串显示 `1.2.723.beta.beta`
+- 6 种货币锁定 `99999999`（体验层），因此原服「金币/虹石不足」类提示不会触发
+- 热更新 → 直接使用包内资源；广告、真实支付、云存档、Bugly 上报屏蔽
+- 联网排行榜与实时双人聊天 → 使用原服真源静态对手/排行数据与本地响应；真实支付仅模拟订单
+- 公会创建：原服新号缺材料报「不足」，单机可直接创建本地公会，未建会时其余 `Guild.*` 动作仍严格返回原服条件码
 
-### 已知技术债
+### 已知限制
 
 - `classes2.dex` 中屏蔽 TapSDK 的补丁基于绝对偏移 `0x0C4478`，换版本会失效。
-- 部分本地状态机在「新号未满足条件」时返回 `code=0` 与空列表，原服同条件会返回业务错误码；若入口提示与原版不一致，请按 `PLAYTEST-GUIDE.md` 第 7 节反馈。
 - 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版资源本身缺失），列表卡片显示空占位；其详情、技能与数值正常。
+- 若发现某入口提示与原版不一致，请按 `docs/PLAYTEST-GUIDE.md` 第 7 节反馈。
 
 ---
 
@@ -78,6 +72,7 @@
 | `game/tools/build_offline.py` | L0 | 解密/注入/XXTEA 回写/DEX patch/重建 APK |
 | `game/tools/decompile_all.py` | L0 | 一键解密原版全部 `.jsc` 并生成资源索引 |
 | `game/tools/extract_actions.py`, `probe_server.py`, `gen_action_*.py` | L0 | 动作提取、原服探测、规则与模板生成 |
+| `game/tools/shadow_probe.py`, `shadow_diff.js`, `diff_actions.js`, `harness.js` | L0 | 原服影子玩家真源采集、双端逐字段差异矩阵、190 动作回归 |
 | `game/decompiled/` | L0 | **全部 9 个解密后的可读 JS 源码**（4.8 MB，含主逻辑 `assets/assets/main/index.js`、Cocos 引擎、FairyGUI、xfxsdk） |
 | `game/data/asset-index.json` | L0 | 1834 个资源条目 + 1114 个 Cocos 逻辑路径（类型/UUID/import 映射）+ 14 个角色 spine 人设目录 |
 | `game/data/sysdata.json` | L0 | 原服 `Index.index` 的 68 张配置表（单一数值真源） |
@@ -85,6 +80,7 @@
 | `game/data/action-catalog.json`, `action-schemas.json`, `action-rules.json`, `action-samples.json` | L0 | 190 动作目录、189 条原服探测结构与响应模板 |
 | `docs/PLAYTEST-GUIDE.md` | L0 | 试玩入口、坐标、玩法索引、未解锁清单 |
 | `docs/REVERSE-LEDGER.md` | L0 | REA 证据链、XXTEA 格式、协议、验收与已知缺口 |
+| `docs/DIFF-MATRIX.md` | L0 | 原版 vs 离线单机全功能差异矩阵、修复记录与对照复现命令 |
 | `artifacts-manifest.md` | L0 | L2 大文件清单与 SHA-256、重建命令 |
 | `.local/` | L1/L2 | 解密产物、探测原始响应、基线截图、构建 APK；**不进 Git** |
 | `*.apk` | L2 | 原版与离线版 APK；**不进 Git**，仅本地保留 |
@@ -117,7 +113,8 @@ python game/tools/build_offline.py [--use-decompiled]
 
 - Cocos `.jsc` 为 XXTEA + gzip，密钥 `4ca968f1-ff7e-48`；回写必须追加 **4 字节对齐补零 + 原始 gzip 长度小端 u32**，否则报 `Can't decrypt code for assets/main/index.jsc`。
 - 协议请求 `{"server","action","data","sign"}`，签名 `md5(o + server + action + "y$xQ%!8Mj(PIC1&1z_")`；响应 `Base64(zlib.deflate(JSON))`，中文需 `\uXXXX` 转义并直接对 deflate 字节做 Base64。
-- Node 沙箱全量回归：`.local/verify/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**。
+- Node 沙箱全量回归：`game/tools/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**。
+- 与原服逐功能对照：`python game/tools/shadow_probe.py` → `python game/tools/gen_action_samples.py` → `node game/tools/shadow_diff.js` → `node game/tools/diff_actions.js`（输出 L1 报告到 `.local/verify/`，方法见 `docs/DIFF-MATRIX.md`）。
 
 ---
 

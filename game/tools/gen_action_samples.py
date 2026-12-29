@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从原服探测原始响应中提取每个 action 的真实业务字段样本，生成 L0 响应模板库。
+"""从原服真源响应（严格 server/action 匹配的影子探测 + 原始探测）生成 L0 响应模板库。
 
 用法: python game/tools/gen_action_samples.py
 输出: game/data/action-samples.json
@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / ".local/probe"
+SHADOW = ROOT / ".local/verify/shadow-probe.json"
 SCHEMAS = ROOT / "game/data/action-schemas.json"
 OUT = ROOT / "game/data/action-samples.json"
 
@@ -17,7 +18,7 @@ COMMON = {
     "action", "code", "server", "st", "request", "gdata",
     "task_list", "branch_list", "activity_list", "奖励", "扣减",
     "red_point", "mail_list", "friend_list", "friend_apply_list",
-    "new_chat_list", "new_guild_chat", "msg", "_ERR",
+    "new_chat_list", "new_guild_chat", "msg", "_ERR", "_pushes",
 }
 
 
@@ -28,24 +29,35 @@ def scrub(obj):
     if isinstance(obj, list):
         return [scrub(v) for v in obj]
     if isinstance(obj, str):
-        obj = re.sub(r"probe_\d{8}", "offline_player", obj)
+        obj = re.sub(r"(probe|shadow|cmp)_\d{8}", "offline_player", obj)
         obj = re.sub(r"\b1105009\d{2}\b", "110500947", obj)
         return obj
     return obj
 
 
-def score(raw, schema_entry):
-    """响应优先级：code0 优先，其次业务字段数多者优先。"""
+def score(raw, priority=0):
+    """响应优先级：code0 > 业务字段数多 > 严格匹配 > 体积小。"""
     code = raw.get("code")
     extra = len(set(raw.keys()) - COMMON)
-    return (1 if code == 0 else 0, extra, -len(str(raw)))
+    return (1 if code == 0 else 0, extra, priority, -len(str(raw)))
 
 
 def main():
     schemas = json.loads(SCHEMAS.read_text(encoding="utf-8"))["results"]
-    files = sorted(RAW_DIR.glob("*.json"))
-    best = {}
-    for f in files:
+    cands = {}
+
+    # 1) 严格按 server/action 匹配的影子玩家真源
+    if SHADOW.exists():
+        sh = json.loads(SHADOW.read_text(encoding="utf-8"))
+        for step in sh.get("steps", []):
+            resp = step.get("resp")
+            if not isinstance(resp, dict) or "_ERR" in resp:
+                continue
+            key = step["server"] + "." + step["action"]
+            cands.setdefault(key, []).append((score(resp, 2), resp))
+
+    # 2) 原始逐项探测作为补充
+    for f in sorted(RAW_DIR.glob("*.json")):
         if f.name.startswith("round_"):
             continue
         key = f.stem.replace("__", ".")
@@ -55,16 +67,26 @@ def main():
             raw = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
-        if not isinstance(raw, dict):
+        if not isinstance(raw, dict) or "_ERR" in raw:
             continue
-        sc = score(raw, schemas.get(key, {}))
-        if key not in best or sc > best[key][0]:
-            best[key] = (sc, raw)
+        cands.setdefault(key, []).append((score(raw, 1), raw))
 
-    out = {"source": "原服探测 .local/probe/*.json（190 个 wsSend）", "actions": {}}
-    for key, (sc, raw) in sorted(best.items()):
+    out = {"source": "原服严格匹配影子探测 + .local/probe/*.json", "actions": {}}
+    for key in sorted(set(schemas) | set(cands)):
+        items = sorted(cands.get(key, []), key=lambda x: x[0], reverse=True)
+        if not items:
+            out["actions"][key] = {"code": None, "msg": None}
+            continue
+        raw = items[0][1]
         entry = {"code": raw.get("code"), "msg": raw.get("msg")}
-        extra = {k: scrub(v) for k, v in raw.items() if k not in COMMON}
+        # 合并所有 code0 响应的业务字段，保留最完整真源结构
+        extra = {}
+        for sc, item in items:
+            if item.get("code") != 0:
+                continue
+            for k, v in item.items():
+                if k not in COMMON and k not in extra:
+                    extra[k] = scrub(v)
         if extra:
             entry["extra"] = extra
         out["actions"][key] = entry
@@ -72,6 +94,7 @@ def main():
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("actions", len(out["actions"]),
           "code0", sum(1 for v in out["actions"].values() if v["code"] == 0),
+          "with_extra", sum(1 for v in out["actions"].values() if v.get("extra")),
           "bytes", OUT.stat().st_size, "written", OUT)
 
 
