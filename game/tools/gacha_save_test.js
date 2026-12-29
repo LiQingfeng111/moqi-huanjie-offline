@@ -1,4 +1,4 @@
-/* L1 抽卡/招募令/幼儿园孵化/自动保存回归（不进 Git） */
+/* L1 新手英雄 / 抽卡入库 / 招募令当期UP / 幼儿园孵化 / 自动保存回归 */
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -32,20 +32,32 @@ function assert(cond, label, extra) {
   else { pass++; console.log("PASS", label, extra || ""); }
 }
 
+// 0) 新手开局就有角色与编队（dict「新手金币抽卡英雄ID」=1 露丝）
+assert(g.英雄.length === 3, "新手初始赠送 3 名基础英雄", JSON.stringify(g.英雄.map(h => h.英雄id + ":" + h.名称)));
+assert(g.英雄.some(h => h.英雄id === "1" && h.名称 === "露丝"), "新手英雄含 1 号露丝");
+assert(g.已拥有英雄.length === 3, "已拥有英雄同步登记");
+assert(g.队伍[1] && g.队伍[1].length === 5 && g.队伍[1][0] === g.英雄[0].id, "1 队已编好新手阵容", JSON.stringify(g.队伍[1]));
+assert(g.队伍[6] && g.队伍[6][0] === g.英雄[0].id, "攻击队伍 6 已编好");
+
 // 1) 金币单抽 / 十连抽
+const heroBefore = g.英雄.length;
 const r1 = handle("Game", "coinDraw", { times: 1 });
 assert(r1.code === 0 && r1.奖励.length === 1, "金币单抽返回 1 个奖励");
 assert(r1.奖励[0].类型 === "宝宝" && r1.奖励[0].名称.endsWith("宝宝"), "抽卡奖励类型为宝宝", JSON.stringify(r1.奖励[0]));
 assert(r1.扣减.length === 1 && Number(r1.扣减[0].id) === 3, "金币扣减 200", JSON.stringify(r1.扣减));
+assert(g.英雄.length >= heroBefore && g.英雄.some(h => String(h.英雄id) === String(r1.奖励[0].id)), "抽中角色同步进入英雄仓库", JSON.stringify(g.英雄.map(h => h.英雄id)));
 
 const r2 = handle("Game", "coinDraw", { times: 10 });
 assert(r2.code === 0 && r2.奖励.length === 10 && r2.奖励.every(x => x.类型 === "宝宝"), "金币十连抽返回 10 个宝宝");
 
-// 2) 招募令（单抽券）UP 单抽
+// 2) 招募令（¥19.8 直购）必须固定给当期 UP 角色 10 号茜蒂恩，且不扣单抽券
 const ticketBefore = Number(g.背包.find(x => x.id === "7" && x.类型 === "消耗品").数量);
 const r3 = handle("Game", "getUpHero", {});
 assert(r3.code === 0 && r3.奖励.length === 1 && r3.奖励[0].类型 === "宝宝", "招募令返回宝宝头像奖励", JSON.stringify(r3.奖励));
-assert(Number(g.背包.find(x => x.id === "7" && x.类型 === "消耗品").数量) === ticketBefore - 1, "招募令消耗 1 张单抽券");
+assert(String(r3.奖励[0].id) === "10" && r3.奖励[0].名称 === "茜蒂恩 宝宝", "招募令固定获得当期UP茜蒂恩(10)", JSON.stringify(r3.奖励[0]));
+assert(Number(g.背包.find(x => x.id === "7" && x.类型 === "消耗品").数量) === ticketBefore, "招募令为点击即完成付费，不重复扣单抽券");
+assert(g.英雄.some(h => h.英雄id === "10" && h.名称 === "茜蒂恩"), "当期UP茜蒂恩直接进入英雄仓库");
+assert(Number(g.统计["招募令获得20250924"].总计) === 1, "招募令获得计数 +1，按钮切换已获得", JSON.stringify(g.统计["招募令获得20250924"]));
 assert(g.统计["召唤角色"] && Number(g.统计["召唤角色"].日) === 12, "召唤角色日计数累加到 12", JSON.stringify(g.统计["召唤角色"]));
 
 // 3) 宝宝确实进入背包（客户端 fillBagList 可读）
@@ -53,7 +65,7 @@ const babies = g.背包.filter(x => x.类型 === "宝宝");
 const babyTotal = babies.reduce((s, x) => s + Number(x.数量), 0);
 assert(babies.length >= 3 && babyTotal === 12 && babies.every(x => x.数量 > 0), "宝宝进入背包并持久化（合计 12 只）", JSON.stringify(babies.slice(0,4)));
 
-// 4) 委托孵化 → 加速 → 成长 → 英雄进入 gdata.英雄
+// 4) 委托孵化 → 加速 → 成长 → 奖励返回英雄实例 id，仓库不重复新增
 const b0 = babies[0];
 const bed = g.魔女幼儿园.床位.find(x => Number(x.状态) === 0);
 assert(!!bed, "存在空床位");
@@ -66,7 +78,9 @@ bed.结束时间 -= 999999;
 S.save();
 const grow1 = handle("Kindergarten", "baobaoGrowup", { bed_pos_list: [bed.位置] });
 assert(grow1.奖励.some(x => x.类型 === "英雄"), "孵化完成返回英雄奖励", JSON.stringify(grow1.奖励));
-assert(g.英雄.length === beforeCount + 1, "英雄进入 gdata.英雄");
+const heroReward = grow1.奖励.find(x => x.类型 === "英雄");
+assert(g.英雄.some(h => h.id === heroReward.id), "孵化奖励 id 为英雄实例 id（UIIcon 可读）", heroReward.id);
+assert(g.英雄.length === beforeCount, "该角色已入库，孵化不重复新增英雄");
 assert(Number(bed.状态) === 0 && bed.宝宝id === undefined, "床位清空");
 S.save();
 
@@ -74,7 +88,8 @@ S.save();
 const saved = store["mfkwg_offline_save_v1"];
 assert(!!saved, "localStorage 存在存档");
 const parsed = JSON.parse(saved);
-assert(parsed.gdata.英雄.length === beforeCount + 1, "重启后英雄保留");
+assert(parsed.gdata.英雄.length === beforeCount, "重启后英雄保留");
+assert(parsed.gdata.英雄.some(h => h.英雄id === "10"), "重启后当期UP茜蒂恩保留");
 assert(parsed.gdata.背包.filter(x => x.类型 === "宝宝").length === babies.length, "重启后宝宝背包保留");
 assert(parsed.gdata.统计["召唤角色"].日 === 12, "重启后召唤计数保留");
 console.log("gacha/save/kindergarten PASS", pass);

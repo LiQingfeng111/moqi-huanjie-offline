@@ -51,6 +51,28 @@
       if (num(g.魔女幼儿园.阶段) < 1) g.魔女幼儿园.阶段 = 1;
       if (num(g.魔女幼儿园.床位[0].状态) === -1) g.魔女幼儿园.床位[0].状态 = 0;
     }
+    ensureStarterHeroes(g);
+  }
+
+  // 单机体验层：原服开局 gdata.英雄 为空，需走完新手引导抽卡+幼儿园孵化才有第一个角色；
+  // 离线单机直接预置新手基础阵容（由 data_字典「新手金币抽卡英雄ID」=1 露丝领衔），
+  // 并编入 1/5/6 队，保证进游戏即可在「魔女仓库」看到角色、编队与出战。
+  function ensureStarterHeroes(g) {
+    if (!g || !Array.isArray(g.英雄) || g.英雄.length > 0) return;
+    var starter = [dictValue("新手金币抽卡英雄ID", "1"), "3", "2"];
+    var ids = [];
+    for (var i = 0; i < starter.length; i++) {
+      if (!row("data_角色", starter[i]) || !row("data_物品_宝宝", starter[i])) continue;
+      var h = makeHero(starter[i]);
+      g.英雄.push(h);
+      ids.push(h.id);
+      if (Array.isArray(g.已拥有英雄) && g.已拥有英雄.indexOf(h.英雄id) < 0) g.已拥有英雄.push(h.英雄id);
+    }
+    if (!ids.length) return;
+    g.队伍 = Array.isArray(g.队伍) ? g.队伍 : [];
+    var lineup = [ids[0], ids[1] || 0, ids[2] || 0, 0, 0];
+    for (var t = 1; t <= 6; t++) if (!g.队伍[t] || !g.队伍[t].length) g.队伍[t] = clone(lineup);
+    if (g.资料 && num(g.资料.出击队伍, 0) < 1) g.资料.出击队伍 = 1;
   }
 
   function loadState() {
@@ -76,6 +98,7 @@
       account: { id: 1, account: "offline", last_login_serverid: 1, platform: "beta", idcard: "11010119900101001X", name: "院长大人" }
     };
     topUpCurrencies(fresh.gdata);
+    ensureTestItems(fresh.gdata);
     return fresh;
   }
 
@@ -229,20 +252,37 @@
     }
     return valid.length ? valid[rand(valid.length)] : "1";
   }
+  // 当期 UP 限定角色真源：data_字典「抽卡概率up保底」=10（茜蒂恩），
+  // 并与 data_抽卡 中「概率up池」星级 3 的「概率up角色」字段交叉校验。
+  function upHeroId() {
+    var hid = String(dictValue("抽卡概率up保底", "10"));
+    var pool = rows("data_抽卡").filter(function (x) { return x["卡池"] === "概率up池" && num(x.星级) === 3; })[0];
+    if (pool && pool["概率up角色"]) {
+      var list = parseReward(pool["概率up角色"]);
+      if (list.length && row("data_角色", list[0].id)) hid = String(list[0].id);
+    }
+    if (!row("data_角色", hid) || !row("data_物品_宝宝", hid)) hid = "10";
+    return hid;
+  }
   function gacha(times, currency, mode) {
     var n = Math.max(1, Math.min(10, num(times, 1)));
-    if (mode === "up") n = 1; // 招募令（单抽券）固定单抽
+    if (mode === "up") n = 1; // 招募令（¥19.8 直购）固定单抽当期 UP
     var poolName = mode === "up" ? "概率up池"
       : (currency === "diamond" ? (dictValue("抽卡概率up", "1") === "1" ? "概率up池" : "常规虹石池") : "金币卡池");
-    var cost = mode === "up" ? { currency: "7", count: 1 }
+    // 招募令属点击即完成的付费项，不重复扣单抽券；普通抽卡按 data_抽卡_消耗 扣货币
+    var cost = mode === "up" ? { currency: "7", count: 0 }
       : drawCost(currency === "diamond" ? "圣殿堂" : "福利院", n);
     var rewards = [], deducted = [];
     for (var k = 0; k < n; k++) {
-      var hid = drawHeroId(poolName);
+      // 原服提示：「招募令每期限1次，直接获得活动角色」——招募令必定给当期 UP
+      var hid = mode === "up" ? upHeroId() : drawHeroId(poolName);
       var def = row("data_角色", hid) || {};
       var baby = row("data_物品_宝宝", hid) || { id: hid, 物品名称: (def.名称 || "魔法使") + " 宝宝" };
       rewards.push({ 类型: "宝宝", id: hid, 名称: baby.物品名称, 数量: 1 });
       addBag(hid, 1, "宝宝", baby.物品名称);
+      // 单机体验层：抽中即同步登记为英雄，打开「魔女仓库」立刻可见、可直接编队出战；
+      // 背包中的宝宝仍按原服流程保留，可在幼儿园继续孵化。
+      ensureHero(hid);
       bumpCounter("召唤角色", 1);
       bumpCounter("获取宝宝", 1);
       bumpCounter("获得" + baby.物品名称, 1);
@@ -250,11 +290,8 @@
         bumpCounter("抽卡没三星", -num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0));
       else bumpCounter("抽卡没三星", 1);
       if (mode === "up") {
-        // 原服「招募令获得<活动日期>」只在抽中 UP 限定角色时 +1，
-        // 客户端一旦该计数 > 0 就把招募令按钮切换为「已获得」并禁用
-        var upHero = dictValue("抽卡概率up保底", "10");
-        if (String(hid) === String(upHero))
-          bumpCounter("招募令获得" + (dictEntry("抽卡概率up") ? dictEntry("抽卡概率up").dict_param : ""), 1);
+        // 原服「招募令获得<活动日期>」+1 后客户端把招募令按钮切为「已获得」并禁用
+        bumpCounter("招募令获得" + (dictEntry("抽卡概率up") ? dictEntry("抽卡概率up").dict_param : ""), 1);
         bumpCounter("概率up获得总次数", 1);
       }
     }
@@ -827,12 +864,13 @@
       if (!b || num(b.状态) !== 1 || num(b.结束时间, 1) - now() > 0) continue;
       var hid = String(b.宝宝id || (b.魔女数据 && b.魔女数据.英雄id) || "");
       if (!hid) continue;
-      var h = makeHero(hid), exists = false;
+      var h = makeHero(hid), exists = false, existing = null;
       for (var j = 0; j < S.gdata.英雄.length; j++)
-        if (String(S.gdata.英雄[j].英雄id) === hid) { exists = true; break; }
+        if (String(S.gdata.英雄[j].英雄id) === hid) { exists = true; existing = S.gdata.英雄[j]; break; }
       if (!exists) S.gdata.英雄.push(h);
       if (S.gdata.已拥有英雄.indexOf(hid) < 0) S.gdata.已拥有英雄.push(hid);
-      r.奖励.push({ 类型: "英雄", id: hid, 名称: h.名称, 数量: 1 });
+      // UIIcon.showData 对「英雄」奖励调用 CHero.getHerodata(id)，必须返回英雄实例 id
+      r.奖励.push({ 类型: "英雄", id: exists ? existing.id : h.id, 名称: h.名称, 数量: 1 });
       var exp = num(b.帐号经验, 1);
       if (exp > 0) { addExp(exp); r.奖励.push({ 类型: "经验", id: "1", 名称: "经验", 数量: exp }); }
       b.状态 = 0;

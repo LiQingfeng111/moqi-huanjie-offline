@@ -5,17 +5,17 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 359,195,329 B | `fb40140a83dc5e605556132f02b327043a8401fee8deba689f052dd3460ec230` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、全请求自动存档、完整英雄对象结构、原服全功能真源对齐、「点击即完成付费」、竞技场全链路闭环、招募令头像兜底、商店列表补齐与莱塔图标/立绘补充 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 359,199,425 B | `9e2b96a5e15851c1b0f31cd6be99ac5d4e3f86db01449bc1b6df33801cbf5d7c` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、全请求自动存档、完整英雄对象结构、原服全功能真源对齐、「点击即完成付费」、竞技场全链路闭环、新手基础阵容与抽卡即入仓库、招募令固定当期 UP、商店列表补齐与莱塔图标/立绘补充 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `c5b9ee4353ba942134659b58fbc08aab36fccd644637293f0e59adf9f09c2204` |
+| `game/patch/offline-server.js` | `e6db1312f9b5816608be53bab9409f4a0c4cd70fc33012bcfe03226f18e208be` |
 | `game/tools/build_offline.py` | `c750beffdf46b14a9d4d95bb17b4081c938fdaa7538cf2ba02ff4c1f474e1c23` |
 | `game/patch/laita-icon.png` | `438b53ebc3ac28a50fb610c6cb9ecf80d6befb8bd32055a0dd707e0a6697bb8f` |
 | `game/patch/laita-portrait.png` | `79e14147761e02e4d4a5b6cc2120dcf8615c4f44b288be4e76537c1d9c7dd4f9` |
-| `game/tools/gacha_save_test.js` | `1dd17b530367f7435e933be2b4951c4c90dba66215585cc1e6a13dd182506ac3` |
+| `game/tools/gacha_save_test.js` | `3f40c217d3cd491496cad53d7b71e3c47b2338f0dc7042b0987ba8ad6479a0ca` |
 | `game/tools/pvp_flow_test.js` | `64c709677741860e0c28fef81ae924ae7e0749f49e4b3c26dc1971c3f45dbeee` |
 | `game/tools/gen_action_samples.py` | `a8afcaf59d287db20b0197e1a7724e10bdf1e728d10c7de8f05d64abd340fc15` |
 | `game/tools/shadow_probe.py` | `dfe81010857b564e37ccc6b2cc5d86d208c08bfa9711e85501e40dccf749d78f` |
