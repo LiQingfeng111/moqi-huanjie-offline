@@ -1,0 +1,15 @@
+# L1: rebuildable intermediates (decompiled JS, evidence, screenshots, builds)
+.local/
+build/
+.rea-doctor.json
+*.log
+*.tmp
+
+# L2: non-rebuildable large binaries (see artifacts-manifest.md)
+*.apk
+*.aab
+*.ipa
+
+# OS / editor
+.DS_Store
+Thumbs.db
