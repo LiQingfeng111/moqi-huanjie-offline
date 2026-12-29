@@ -36,7 +36,7 @@
 ## 5. 离线补丁
 
 - `game/patch/offline-server.js`：提供 `OfflineSocket`、本地存档 `mfkwg_offline_save_v1`（`cc.sys.localStorage`）、协议兼容的 `encodeResponse`（自定义 `base64Bytes` 直接编码 `pako.deflate` 字节 + `\uXXXX` 转义）、热更新屏蔽、广告/支付 stub、beta 通道强制、`跳过引导` 黑屏遮罩收尾与引导状态诊断。
-  - 已实现的核心 action：`Index.index`、`Player.login/loginChannel/reg/entergame/reEntergame/rename/setNewPlayerStatus/setNewPlayerStep/finishGuide/setIcon/setIconFrame/setPanelRole/refreshPhysical`、`Game.coinDraw/diamondDraw/addCount/storyReward/getPlayerInfo/getRedPoint`、`Gate.win/battleResult/fightResult`、`Activity.Sign`、`Building.startUpgrade/upgrade`、`Task.getRewardTaskList`、`Hero.updateFeeling/setReliabilityTrue`、`Mail.list`、`Friend.getApplyList`；其余 184 个 `bindMessage` 监听走通用兜底（返回最新 `gdata`、`red_point`、`mail_list`、`friend_apply_list`、`new_chat_list`、`new_guild_chat`、`list`/`info`/`data`）。
+  - 已实现的核心 action：`Index.index`、`Player.login/loginChannel/reg/entergame/reEntergame/rename/setNewPlayerStatus/setNewPlayerStep/finishGuide/setIcon/setIconFrame/setPanelRole/refreshPhysical`、`Game.coinDraw/diamondDraw/addCount/storyReward/getPlayerInfo/getRedPoint`、`Gate.win/battleResult/fightResult`、`Activity.Sign`、`Building.startUpgrade/upgrade`、`Task.getRewardTaskList`、`Hero.updateFeeling/setReliabilityTrue`、`Mail.list`、`Friend.getApplyList`；全量动作见下方真源表（不再使用通用兜底）。
 - **全量动作真源（190/190 覆盖）**：
   - `game/tools/extract_actions.py` → `game/data/action-catalog.json`：按 `cc._RF.push` 模块边界解析 `e.SERVER`，静态提取 190 处 `wsSend`（含参数键）、236 处 `bindMessage`、196 个唯一 `(server, action)`、23 个 server。
   - `game/tools/probe_server.py` → `game/data/action-schemas.json`：用独立随机测试账号向原服 `ws://111.230.14.39:10001` 做两轮全量探测（首轮通用参数、次轮 warmup + 从 `sysdata` / `gdata` 动态构造真实 ID），记录 189 个 action 的真实 `code` / `msg` / 响应字段结构（109 条 code0）。原始响应保存在 `.local/probe/*.json`（L1）。
@@ -55,6 +55,8 @@
   5. 主场景（舍间）完整渲染：顶部等级/经验/能量/金币/虹石、任务/活动/悬赏/充值/邮件/签到/助手/回想、底部 舍间/校园/伙伴/冒险/龙车；仓库等二级界面可打开，无 JS 异常。
   6. **全量版（190/190 action 真源覆盖）全新安装回归通过**：卸载重装 → 隐私提示同意 → 加载 → `123456`/`123456` 登录 → 命名 `yuanzh` → 序章第一部分 → 点击「跳过」确认后 `[offline-server] skip guide cleanly` → 直接回到主场景（金币 3,000 初始真源），无黑屏、无 TypeError/ReferenceError。
   7. 全量版主场景逐项巡检：宣传板（公告/活动/预告）、邮件箱、活动、悬赏、充值、签到、任务、助手、回想、舍间/校园/伙伴/冒险/龙车，触发 `Task.getMainLineList` 等原服真源动作，全程无 JS 异常；签到按 `data_账号_签到` 发放首日奖励（消耗品 1 × 20）。
+  8. **全量 action 自动化回归（Node 沙箱 `.local/verify/harness.js`）**：对 190/190 个发送动作按原服探测参数逐一调用 `handle()`，190 成功 / 0 异常；统一补齐 `gdata`、`task_list`、`branch_list`、`activity_list`、`friend_list`、`red_point`、`mail_list`、`friend_apply_list`、`new_chat_list`、`new_guild_chat` 与错误 `msg`。修复前 `payCost` 中 `it = bagItem(id)` 漏写 `var` 导致 9 个购买/强化/扩容动作抛 `ReferenceError`，现已修复并重签回归。
+  9. 原版对照机 `emulator-5554`（原版签名 `7a444065`）与离线版 `emulator-5556` 同分辨率逐屏对照：登录页 UI 一致（仅版本串 `1.2.723.beta.beta` 与登录入口按单机切换），主场景沿用原版全部美术与 FairyGUI 包。
 - 已修复的关键问题：
   - `GSys.getPF()` / `getChannel()` 覆盖时机（在 `xfx.init` 包装中再确认一次）。
   - `socketDecode` 二进制 Base64 编码错误（改为 `base64Bytes`）。
@@ -62,6 +64,7 @@
   - `setNewPlayerStatus` 未更新 `gdata.资料.新手状态` 导致命名弹窗死循环。
   - `Game.storyReward` 返回空奖励数组会导致引导停在奖励节点，现返回非空奖励。
   - `跳过引导` 在战斗教学节点残留黑屏遮罩，现由 `cc.director.emit` 包装干净收尾。
+  - `payCost` 漏写 `var it` 导致 `Bag.expand` / `Equip.Intensify` / `Shop.buy` 等 9 个动作抛 `ReferenceError`；并统一补全早返回 handler 的公共响应字段与错误 `msg`。
 - 已知缺口：
   1. 190 个发送动作已 100% 按原服真源覆盖（141 个本地状态机 + 189 条原服响应模板），但公会/晶石迷宫/竞技场/放置等重度玩法在「测试账号未解锁」条件下原服本身返回业务错误码；单机版忠实还原这些提示，玩家需按原版流程逐步解锁，尚未逐屏实测全部深度玩法闭环。
   2. `classes2.dex` 补丁基于绝对偏移 `0x0C4478`，属于脆弱补丁；后续应改为 smali/反编译级修改或独立包名构建。

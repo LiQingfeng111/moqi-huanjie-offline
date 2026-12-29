@@ -190,7 +190,7 @@
     return applyExtra(resp, server, action);
   }
   function payCost(resp, kind, id, count) {
-    it = bagItem(id);
+    var it = bagItem(id);
     if (!it || num(it.数量) < count) { resp.code = -1; resp.msg = "不足"; return false; }
     it.数量 = num(it.数量) - count;
     resp.扣减.push({ 类型: kind, id: String(id), 数量: count });
@@ -612,7 +612,7 @@
     r.team = clone(S.gdata.队伍);
   };
 
-  function handle(server, action, data) {
+  function handleInner(server, action, data) {
     data = data || {};
     var resp = { code: 0, server: server, action: action, st: now(), request: data, 奖励: [], 扣减: [] };
     var g = S.gdata;
@@ -752,6 +752,26 @@
       if (resp.info === undefined) resp.info = {};
       if (resp.data === undefined) resp.data = [];
     }
+    return resp;
+  }
+
+  // 统一补齐原服公共字段与业务提示，避免个别早返回的 handler 缺字段导致 UI 读取 undefined
+  function handle(server, action, data) {
+    var resp = handleInner(server, action, data);
+    if (!resp || typeof resp !== "object") return resp;
+    var t = templateOf(server, action);
+    if (resp.code !== 0 && resp.msg === undefined && t && t.msg) resp.msg = t.msg;
+    if (server === "Index" && action === "index") return resp;
+    if (resp.gdata === undefined) resp.gdata = clone(S.gdata);
+    if (resp.task_list === undefined) resp.task_list = clone(S.task_list);
+    if (resp.branch_list === undefined) resp.branch_list = clone(S.branch_list);
+    if (resp.activity_list === undefined) resp.activity_list = clone(S.activity_list);
+    if (resp.friend_list === undefined) resp.friend_list = clone(S.friend_list);
+    if (resp.red_point === undefined) resp.red_point = clone(dictField("red_point", {}));
+    if (resp.mail_list === undefined) resp.mail_list = clone(listField("mail", []));
+    if (resp.friend_apply_list === undefined) resp.friend_apply_list = clone(listField("friend_apply", []));
+    if (resp.new_chat_list === undefined) resp.new_chat_list = [];
+    if (resp.new_guild_chat === undefined) resp.new_guild_chat = 0;
     return resp;
   }
 
