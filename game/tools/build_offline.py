@@ -1,5 +1,6 @@
 """将离线服务端补丁与单一数值真源注入原版 APK（保持 Cocos XXTEA+gzip 格式）"""
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -74,6 +75,23 @@ def gzip_compress(data):
     return buf.getvalue()
 
 
+def patch_tapsdk_dex(dex_bytes):
+    """把 org.xfx.plugin.taptap.Channel.init() 首条指令改成 return-void，
+    避免 debug 重签后 TapSDK 弹出「Incorrect package name or signature」并初始化云存档。
+    修改后重算 DEX 头部的 adler32 checksum 与 SHA-1 signature。"""
+    off = 0x0C4478
+    code_units = 130
+    assert dex_bytes[off:off + 4] == b"\x54\x50\xb9\x0d", "unexpected Channel.init prologue"
+    out = bytearray(dex_bytes)
+    # 整段方法体置 nop，避免 ART 校验器仍检查不可达指令中的高寄存器
+    out[off:off + code_units * 2] = b"\x00\x00" * code_units
+    out[off:off + 2] = b"\x0e\x00"  # return-void
+    # 先写 SHA-1 signature（覆盖 offset 12..31），再对最终 [12:] 计算 adler32 checksum
+    out[12:32] = hashlib.sha1(bytes(out[32:])).digest()
+    out[8:12] = struct.pack("<I", zlib.adler32(bytes(out[12:])) & 0xFFFFFFFF)
+    return bytes(out)
+
+
 def main():
     os.makedirs(os.path.dirname(OUT_APK), exist_ok=True)
     with zipfile.ZipFile(SRC_APK, "r") as zin:
@@ -103,7 +121,13 @@ def main():
                 name = info.filename
                 if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", "MANIFEST.MF")):
                     continue
-                data = new_jsc if name == TARGET else zin.read(name)
+                if name == TARGET:
+                    data = new_jsc
+                elif name == "classes2.dex":
+                    data = patch_tapsdk_dex(zin.read(name))
+                    print("patched classes2.dex TapSDK init")
+                else:
+                    data = zin.read(name)
                 zi = zipfile.ZipInfo(name, date_time=info.date_time)
                 zi.compress_type = info.compress_type
                 zi.external_attr = info.external_attr

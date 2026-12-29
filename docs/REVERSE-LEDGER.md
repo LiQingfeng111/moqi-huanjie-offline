@@ -35,14 +35,28 @@
 
 ## 5. 离线补丁
 
-- `game/patch/offline-server.js`：提供 `OfflineSocket`、本地存档 `mfkwg_offline_save_v1`、协议兼容的 `encodeResponse`（含 `\uXXXX` 转义）、热更新屏蔽、广告/支付 stub、beta 通道强制。
-- `game/tools/build_offline.py`：解密原 `index.jsc` → 前置注入 `OFFLINE_SYSDATA` / `OFFLINE_INITIAL_STATE` 与补丁 → gzip → 按 Cocos 长度尾格式 XXTEA 重加密 → 重建 APK。
+- `game/patch/offline-server.js`：提供 `OfflineSocket`、本地存档 `mfkwg_offline_save_v1`（`cc.sys.localStorage`）、协议兼容的 `encodeResponse`（自定义 `base64Bytes` 直接编码 `pako.deflate` 字节 + `\uXXXX` 转义）、热更新屏蔽、广告/支付 stub、beta 通道强制、`跳过引导` 黑屏遮罩收尾与引导状态诊断。
+  - 已实现的核心 action：`Index.index`、`Player.login/loginChannel/reg/entergame/reEntergame/rename/setNewPlayerStatus/setNewPlayerStep/finishGuide/setIcon/setIconFrame/setPanelRole/refreshPhysical`、`Game.coinDraw/diamondDraw/addCount/storyReward/getPlayerInfo/getRedPoint`、`Gate.win/battleResult/fightResult`、`Activity.Sign`、`Building.startUpgrade/upgrade`、`Task.getRewardTaskList`、`Hero.updateFeeling/setReliabilityTrue`、`Mail.list`、`Friend.getApplyList`；其余 184 个 `bindMessage` 监听走通用兜底（返回最新 `gdata`、`red_point`、`mail_list`、`friend_apply_list`、`new_chat_list`、`new_guild_chat`、`list`/`info`/`data`）。
+- `game/tools/build_offline.py`：解密原 `index.jsc` → 前置注入 `OFFLINE_SYSDATA` / `OFFLINE_INITIAL_STATE` 与补丁 → gzip → 按 Cocos 长度尾格式 XXTEA 重加密 → patch `classes2.dex` 中 `org.xfx.plugin.taptap.Channel.init()`（整段 130 code units 置 nop + `return-void`，并重算 SHA-1 与 adler32）→ 重建 APK。
+- 构建后处理：`zipalign -f -p 4` → `apksigner sign --ks ~/.android/debug.keystore`。
 
 ## 6. 当前状态与已知缺口（持续更新）
 
-- 已验证：APK 解包/回包格式正确，原生 XXTEA 解密通过，日志出现 `[offline-server] installed, sysdata tables=68`，游戏进入加载画面。
-- 待修复：
-  1. `xfx.GSys` 是类对象，静态 `getPF` / `getChannel` 覆盖时机需晚于 `xfxsdk.js` 完整初始化；否则仍走 TapTap 分支与热更新检查。
-  2. 用 debug keystore 重签会触发 TapSDK 签名校验 Toast，需在 Java 层屏蔽 TapSDK 初始化，或改包名/独立构建。
-  3. 171 个 action 中仅覆盖登录、进场、抽卡、关卡、签到、建筑等纵向切片，其余走通用兜底；需按 `bindMessage` 逐项补齐并登记缺口。
-  4. 对照模拟器必须与测试机隔离：**禁止**把修改版 APK 覆盖安装到对照模拟器。
+- 已验证（测试机 `emulator-5556` / AVD `avd30test`，签名 `5e9602b7...`）：
+  1. 原生 XXTEA 解密通过，`[offline-server] installed, sysdata tables=68, getPF=beta, getChannel=beta`。
+  2. TapSDK 签名校验 Toast 已消除（仅剩非致命 `TapPayment has not been initialized`）。
+  3. beta 登录页 `offline`/`123456` 登录成功，角色命名 `yuanzh` 成功，进入新手剧情。
+  4. 新手剧情 `序章第三部分` → `序章第四部分`（战斗教学）→ `第一章第一部分` 可正常推进；剧情选项、好感度回调（`Game.addCount` / `Hero.updateFeeling`）正常。
+  5. 主场景（舍间）完整渲染：顶部等级/经验/能量/金币/虹石、任务/活动/悬赏/充值/邮件/签到/助手/回想、底部 舍间/校园/伙伴/冒险/龙车；仓库等二级界面可打开，无 JS 异常。
+- 已修复的关键问题：
+  - `GSys.getPF()` / `getChannel()` 覆盖时机（在 `xfx.init` 包装中再确认一次）。
+  - `socketDecode` 二进制 Base64 编码错误（改为 `base64Bytes`）。
+  - 主界面默认响应缺 `new_chat_list` / `new_guild_chat` 导致 `index.jsc:75665` TypeError。
+  - `setNewPlayerStatus` 未更新 `gdata.资料.新手状态` 导致命名弹窗死循环。
+  - `Game.storyReward` 返回空奖励数组会导致引导停在奖励节点，现返回非空奖励。
+  - `跳过引导` 在战斗教学节点残留黑屏遮罩，现由 `cc.director.emit` 包装干净收尾。
+- 已知缺口：
+  1. 184 个 `bindMessage` 监听中，除上述纵向切片外仍为通用兜底；商城、工会、晶石迷宫、竞技场、放置、幼儿园养成等深度玩法需按真实响应 schema 逐项补齐。
+  2. `classes2.dex` 补丁基于绝对偏移 `0x0C4478`，属于脆弱补丁；后续应改为 smali/反编译级修改或独立包名构建。
+  3. 完整新手引导含交互点击步骤（扩建床位、育成加速等），单机版沿用原版 UI 流程；测试主场景时使用了 `新手状态=7` 的存档 shortcut，完整从零开局仍需逐一验证所有交互节点。
+  4. 对照模拟器 `emulator-5554` 必须保持原版签名 `7a444065`，**禁止**把修改版 APK 覆盖安装到对照机；所有测试只在 `emulator-5556` / `avd30test` 上进行。

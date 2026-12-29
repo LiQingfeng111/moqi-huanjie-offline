@@ -61,15 +61,12 @@
         for (var j = 0; j < arr.length; j++)
           if (String(arr[j].id) === String(id)) { def = arr[j]; break; }
       }
-      gAdd: {
-        S.gdata.背包.push({
-          id: String(id),
-          类型: type || (def && def.类型) || "道具",
-          名称: name || (def && (def.物品名称 || def.名称)) || ("物品" + id),
-          数量: count
-        });
-        break gAdd;
-      }
+      S.gdata.背包.push({
+        id: String(id),
+        类型: type || (def && def.类型) || "道具",
+        名称: name || (def && (def.物品名称 || def.名称)) || ("物品" + id),
+        数量: count
+      });
     }
   }
   function addExp(amount) {
@@ -146,6 +143,34 @@
     }
     if (server === "Game" && action === "coinDraw") { var r1 = gacha(data.times, "coin"); for (var k in r1) resp[k] = r1[k]; return resp; }
     if (server === "Game" && action === "diamondDraw") { var r2 = gacha(data.times, "diamond"); for (var k2 in r2) resp[k2] = r2[k2]; return resp; }
+    if (server === "Game" && action === "addCount") {
+      var ckey = String(data.key || "");
+      if (ckey) {
+        var c = g.统计[ckey] || { 总计: 0, 月: 0, 周: 0, 日: 0 };
+        c.总计 = num(c.总计) + 1; c.月 = num(c.月) + 1; c.周 = num(c.周) + 1; c.日 = num(c.日) + 1;
+        g.统计[ckey] = c;
+      }
+      resp.gdata = clone(g);
+      return resp;
+    }
+    if (server === "Game" && action === "storyReward") {
+      // 剧情奖励回调必须返回非空奖励数组，否则客户端 UIReward 不弹出，引导会停在 storyReward 节点
+      var sname = String(data.name || "story1");
+      var coin = 100 + 20 * Math.max(0, ["story1", "story2", "story3", "story4"].indexOf(sname));
+      addBag(3, coin, "金币", "金币");
+      addExp(20);
+      resp.奖励 = [{ 类型: "金币", id: "3", 名称: "金币", 数量: coin }, { 类型: "经验", id: "1", 名称: "经验", 数量: 20 }];
+      resp.gdata = clone(g);
+      return resp;
+    }
+    if (server === "Game" && action === "getPlayerInfo") {
+      var pi = clone(g.资料);
+      if (!pi.公会名称) pi.公会名称 = "魔法学院";
+      if (!pi.竞技场积分) pi.竞技场积分 = 0;
+      if (!pi.自我介绍) pi.自我介绍 = "离线单机院长";
+      resp.data = { 资料: pi, 队伍: clone(g.队伍 || []) };
+      return resp;
+    }
     if (server === "Gate" && (action === "win" || action === "battleResult" || action === "fightResult")) {
       var stage = findTable("data_关卡");
       var sid = num(data.stage_id || data.id || data.level, 1);
@@ -159,23 +184,51 @@
       addBag(3, 100, "货币", "金币");
       g.资料.签到 = num(g.资料.签到) + 1;
       g.资料.签到天数 = num(g.资料.签到天数) + 1;
-      resp.奖励 = [{ id: "3", 名称: "金币", 数量: 100 }];
+      resp.奖励 = [{ 类型: "金币", id: "3", 名称: "金币", 数量: 100 }];
       return resp;
     }
     if (server === "Building" && (action === "startUpgrade" || action === "upgrade")) {
       var bname = data.name || data.building || data.id;
       if (bname && g.建筑[bname]) g.建筑[bname].等级 = num(g.建筑[bname].等级) + 1;
+      resp.gdata = clone(g);
+      return resp;
+    }
+    if (server === "Player" && action === "refreshPhysical") {
+      g.资料.体力 = num(g.资料.体力, 20);
+      g.资料.体力上限 = num(g.资料.体力上限, 20);
+      resp.gdata = clone(g);
+      return resp;
+    }
+    if (server === "Task" && action === "getRewardTaskList") {
+      resp.任务_悬赏 = [];
+      resp.注册天数 = 1;
+      return resp;
+    }
+    if (server === "Hero" && (action === "upgradeFeeling" || action === "setReliabilityTrue")) {
+      var hid = String(data.name || data.hero_id || "");
+      for (var hi = 0; hi < g.英雄.length; hi++)
+        if (String(g.英雄[hi].id) === hid) {
+          g.英雄[hi].信赖度 = num(g.英雄[hi].信赖度) + num(data.val, 1);
+          break;
+        }
+      resp.gdata = clone(g);
       return resp;
     }
     if (server === "Player" && action === "setNewPlayerStep") { g.资料.新手步骤 = String(data.step || ""); return resp; }
     if (server === "Player" && action === "finishGuide") { g.引导.push(String(data.guide || "")); return resp; }
-    if (server === "Player" && action === "rename") { g.资料.名字 = String(data.name || ""); return resp; }
+    if (server === "Player" && action === "rename") { g.资料.名字 = String(data.name || ""); resp.gdata = clone(g); return resp; }
+    if (server === "Player" && action === "setNewPlayerStatus") { g.资料.新手状态 = num(data.index, 1); resp.gdata = clone(g); return resp; }
     if (server === "Player" && action === "setIcon") { g.资料.头像 = num(data.icon, 9); return resp; }
     if (server === "Player" && action === "setIconFrame") { g.资料.头像框 = num(data.val); return resp; }
     if (server === "Player" && action === "setPanelRole") { g.资料.展示角色 = String(data.hero_id || ""); return resp; }
 
     // 通用默认：返回最新状态与空列表，确保 UI 不卡死
     resp.gdata = clone(g);
+    resp.red_point = {};
+    resp.mail_list = [];
+    resp.friend_apply_list = [];
+    resp.new_chat_list = [];
+    resp.new_guild_chat = 0;
     if (/list|List|get/.test(action)) {
       resp.list = [];
       resp.info = {};
@@ -191,15 +244,23 @@
       return "\\u" + ("0000" + ch.charCodeAt(0).toString(16)).slice(-4);
     });
   }
+  // Base64.encode 会把字符串按 UTF-8 再编码，不能直接用于二进制串；这里直接对字节编码
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function base64Bytes(bytes) {
+    var out = "";
+    for (var i = 0; i < bytes.length; i += 3) {
+      var b0 = bytes[i], b1 = i + 1 < bytes.length ? bytes[i + 1] : 0, b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      var triple = (b0 << 16) | (b1 << 8) | b2;
+      out += B64.charAt(triple >>> 18) + B64.charAt((triple >>> 12) & 63)
+        + (i + 1 < bytes.length ? B64.charAt((triple >>> 6) & 63) : "=")
+        + (i + 2 < bytes.length ? B64.charAt(triple & 63) : "=");
+    }
+    return out;
+  }
   function encodeResponse(obj) {
     var txt = escapeUnicode(JSON.stringify(obj));
     var deflated = window.pako.deflate(txt);
-    var bin = "";
-    var chunk = 8192;
-    for (var i = 0; i < deflated.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, deflated.subarray(i, i + chunk));
-    }
-    return window.Base64.encode(bin);
+    return base64Bytes(deflated);
   }
 
   function OfflineSocket() {
@@ -241,18 +302,20 @@
     if (server === undefined) server = "Index";
     if (action === undefined) action = "index";
     if (data === undefined) data = {};
+    if (this.is_debug) console.log("[offline-server] req " + server + "." + action);
     var self = this;
     setTimeout(function () {
+      var encoded;
       try {
         var resp = handle(server, action, data);
         if (resp.code === 0) saveState();
-        var encoded = encodeResponse(resp);
+        encoded = encodeResponse(resp);
         if (self.delay) self.delay_posted[server + "." + action] = false;
-        cc.director.emit("wsMessage", encoded);
       } catch (e) {
-        console.error("[offline-server] " + server + "." + action, e);
-        cc.director.emit("wsMessage", encodeResponse({ code: -1, server: server, action: action, msg: String(e), st: now() }));
+        console.error("[offline-server] " + server + "." + action + " " + (e && e.stack ? e.stack : String(e)));
+        encoded = encodeResponse({ code: -1, server: server, action: action, msg: String(e), st: now() });
       }
+      cc.director.emit("wsMessage", encoded);
     }, 0);
   };
   OfflineSocket.prototype.send = function (msg, cb) { if (cb) cb(); };
@@ -283,17 +346,86 @@
     if (xfx.init && !xfx.init.__offlineWrapped) {
       var origInit = xfx.init;
       var wrapped = function (comp, opts, extra, ad) {
+        // 再次确保平台与通道覆盖生效（防止 xfx.GSys 在其后重建）
+        if (xfx.GSys) {
+          xfx.GSys.getPF = function () { return "beta"; };
+          xfx.GSys.getChannel = function () { return "beta"; };
+        }
         if (opts) opts.hotupdate = false;
+        if (extra) extra.hotupdate = false;
         return origInit.call(xfx, comp, opts, extra, ad);
       };
       wrapped.__offlineWrapped = true;
       xfx.init = wrapped;
     }
-    console.log("[offline-server] installed, sysdata tables=" + (SYSDATA ? Object.keys(SYSDATA).length : 0));
+    console.log("[offline-server] installed, sysdata tables=" + (SYSDATA ? Object.keys(SYSDATA).length : 0)
+      + ", getPF=" + (xfx.GSys && xfx.GSys.getPF ? xfx.GSys.getPF() : "missing")
+      + ", getChannel=" + (xfx.GSys && xfx.GSys.getChannel ? xfx.GSys.getChannel() : "missing"));
     return true;
   }
   if (!install()) {
     var _t = setInterval(function () { if (install()) clearInterval(_t); }, 10);
   }
+  // 「跳过引导」在战斗教学节点会残留黑屏遮罩，单机版直接干净收尾并标记新手完成
+  var _skipWrappedEmit = null;
+  function ensureSkipWrapper() {
+    if (typeof cc === "undefined" || !cc.director || typeof cc.director.emit !== "function") return false;
+    if (_skipWrappedEmit && cc.director.emit === _skipWrappedEmit) return true;
+    var origEmit = cc.director.emit;
+    var wrappedEmit = function (event) {
+      if (event === "跳过引导") {
+        try {
+          if (xfx.GNewPlayerGuide) xfx.GNewPlayerGuide.end();
+          if (xfx.Main) {
+            xfx.Main.beginering = false;
+            xfx.Main.skipGuild = false;
+            if (xfx.Main._talkui) {
+              if (xfx.Main._talkui.clearTimer) xfx.Main._talkui.clearTimer();
+              if (xfx.Main._talkui.close) xfx.Main._talkui.close();
+              xfx.Main._talkui = null;
+            }
+            if (xfx.Main._blackhide) {
+              var bh = xfx.Main._blackhide;
+              if (bh.getController) bh.getController("新手黑屏").selectedIndex = 0;
+              if (bh.getView()) { bh.getView().visible = false; bh.getView().sortingOrder = 0; }
+            }
+            if (xfx.Main._headui && xfx.Main._headui.getView()) xfx.Main._headui.getView().visible = true;
+            if (xfx.Main.getView && xfx.Main.getView().getController) xfx.Main.getView().getController("c1").selectedIndex = 0;
+          }
+          S.gdata.资料.新手状态 = 7;
+          saveState();
+          console.log("[offline-server] skip guide cleanly");
+        } catch (e) { console.error("[offline-server] skip guide " + e); }
+        return;
+      }
+      return origEmit.apply(this, arguments);
+    };
+    wrappedEmit.__offlineSkipWrapped = true;
+    _skipWrappedEmit = wrappedEmit;
+    cc.director.emit = wrappedEmit;
+    return true;
+  }
+  setInterval(ensureSkipWrapper, 200);
+  // 运行时诊断：仅在引导阶段状态变化时输出，主场景静默
+  var _lastDiag = "";
+  setInterval(function () {
+    if (typeof xfx === "undefined" || !xfx.Main || !xfx.GNewPlayerGuide) return;
+    if (!xfx.Main.beginering && num(S.gdata.资料.新手状态) >= 7) return;
+    var gp = xfx.GNewPlayerGuide;
+    var cur = gp.flow && gp.flow[gp.index];
+    var bh = xfx.Main._blackhide;
+    var bhCtrl = bh && bh.getController ? bh.getController("新手黑屏") : null;
+    var line = "status=" + S.gdata.资料.新手状态
+      + " name=" + S.gdata.资料.名字
+      + " stage=" + gp.step + "/" + gp.index
+      + " type=" + (cur ? cur.type : "none")
+      + " curData=" + (cur && cur.data ? JSON.stringify(cur.data).slice(0, 120) : "")
+      + " isEnd=" + gp.isEnd
+      + " beginering=" + xfx.Main.beginering
+      + " skipGuild=" + xfx.Main.skipGuild
+      + " blackhide=" + (bh ? bh.getView().visible : "none")
+      + "/" + (bhCtrl ? bhCtrl.selectedIndex : "none");
+    if (line !== _lastDiag) { _lastDiag = line; console.log("[offline-diag] " + line); }
+  }, 5000);
   window.OFFLINE_GAME_SERVER = { socket: OfflineSocket, handle: handle, state: S };
 })();
