@@ -88,9 +88,9 @@
       if (p.length < 3) continue;
       var kind = p[0], id = p[1], cnt = num(p[2]);
       if (kind === "金币") addBag(3, cnt, "货币", "金币");
-      else if (kind === "货币") addBag(id, cnt, "货币", id === "3" ? "金币" : "虹石");
+      else if (kind === "货币") addBag(id, cnt, "货币", id === "3" ? "金币" : (id === "4" ? "虹石" : "货币" + id));
       else if (kind === "经验") addExp(cnt);
-      else if (kind === "道具" || kind === "物品" || kind === "材料") addBag(id, cnt, kind);
+      else if (kind === "道具" || kind === "物品" || kind === "材料" || kind === "消耗品" || kind === "角色" || kind === "装备") addBag(id, cnt, kind);
     }
   }
 
@@ -159,7 +159,7 @@
       var coin = 100 + 20 * Math.max(0, ["story1", "story2", "story3", "story4"].indexOf(sname));
       addBag(3, coin, "金币", "金币");
       addExp(20);
-      resp.奖励 = [{ 类型: "金币", id: "3", 名称: "金币", 数量: coin }, { 类型: "经验", id: "1", 名称: "经验", 数量: 20 }];
+      resp.奖励 = [{ 类型: "货币", id: "3", 名称: "金币", 数量: coin }, { 类型: "经验", id: "1", 名称: "经验", 数量: 20 }];
       resp.gdata = clone(g);
       return resp;
     }
@@ -181,10 +181,26 @@
       return resp;
     }
     if (server === "Activity" && action === "Sign") {
-      addBag(3, 100, "货币", "金币");
+      var day = num(g.资料.签到天数) + 1;
+      var signTbl = findTable("data_账号_签到");
+      var row = null;
+      for (var si = 0; si < signTbl.length; si++)
+        if (String(signTbl[si].类型) === "普通" && num(signTbl[si].天数) === day) { row = signTbl[si]; break; }
+      var list = [];
+      if (row && row.获得奖励) {
+        var rp = String(row.获得奖励).split(",");
+        if (rp.length >= 3) {
+          var rk = rp[0], rid = rp[1], rcnt = num(rp[2]);
+          addBag(rid, rcnt, rk, rk === "货币" ? (rid === "3" ? "金币" : (rid === "4" ? "虹石" : "货币")) : ("奖励" + rid));
+          list.push({ 类型: rk, id: rid, 名称: rk === "货币" ? (rid === "3" ? "金币" : "虹石") : ("奖励" + rid), 数量: rcnt });
+        }
+      } else {
+        addBag(3, 100, "货币", "金币");
+        list.push({ 类型: "货币", id: "3", 名称: "金币", 数量: 100 });
+      }
       g.资料.签到 = num(g.资料.签到) + 1;
-      g.资料.签到天数 = num(g.资料.签到天数) + 1;
-      resp.奖励 = [{ 类型: "金币", id: "3", 名称: "金币", 数量: 100 }];
+      g.资料.签到天数 = day;
+      resp.奖励 = list;
       return resp;
     }
     if (server === "Building" && (action === "startUpgrade" || action === "upgrade")) {
