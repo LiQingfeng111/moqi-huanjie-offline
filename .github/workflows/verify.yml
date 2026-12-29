@@ -23,9 +23,15 @@ jobs:
           node --check game/tools/harness.js
           node --check game/tools/shadow_diff.js
           node --check game/tools/diff_actions.js
+          node --check game/tools/gacha_save_test.js
+          node --check game/tools/pvp_flow_test.js
           python -m py_compile game/tools/*.py
       - name: 190 动作全量回归
         run: node game/tools/harness.js
+      - name: 抽卡/幼儿园/存档与竞技场闭环回归
+        run: |
+          node game/tools/gacha_save_test.js
+          node game/tools/pvp_flow_test.js
       - name: 真源与文档完整性
         run: |
           python - <<'PY'

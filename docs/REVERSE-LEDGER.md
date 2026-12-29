@@ -99,4 +99,21 @@
   `UIPvpMain` → `Pvp.getRank` → `Pvp.getOpponent` → 点击挑战 → `Team.getTeam(opponent_id, team_no)` 取对手防守阵容 → `UIFormSetting` 保存防守/进攻队伍 → `Team.setup_save` 且 `data === "pvp"` → `CPvp.challenge` → 战斗结束 `CPvp.fightResult("win"/"lose", ...)` → `UIFightWin.beginPvpAni` 读 `新积分 - 原积分` 与 `奖励[0].数量`；`UIPvpRecord` 读 `t.list`。
 - **关键事实**：`CTeam.getTeamData(e)`（`index.js:8341`）直接读 `gdata.队伍[e]`；`data_字典` 中 `防守队伍序号=5`、`攻击队伍序号=6`，严禁 `no - 1`。`UIFightMain.showPos`（`index.js:65731`）用 `xfx.createClass("Hero" + C.英雄id, ...)`，要求 `C` 是完整英雄对象数组。
 - **修复项**（`game/patch/offline-server.js`）：`bumpCounter`/`counterAdd` 支持正负增量；`ensureTestItems` 置 `资料.白名单=1` 并补 8 张挑战券；`pvpOpponent`/`pvpGradeOf` 从真源样本与 `data_竞技场` 取对手与段位；重写 `Team.getTeam`/`Team.setup_save`/`Pvp.challenge`/`Pvp.fightResult`/`Pvp.getRecord`/`Pvp.exchange`/`Pvp.buyPvpTimesByDiamond`/`Pvp.exchangePvpTimesByTicket`。
-- **验证**：离线脚本 `.local/verify/pvp_flow_test.js` 11/11 PASS；实机 `emulator-5556` 验证排行、挑战名单、挑战券补充、进攻阵容设置、挑战与战斗结算（胜/负）、挑战记录、商店兑换全链路无 JS 异常，不再出现 `this.classStorage[e] is not a constructor`；190/190 回归 0 异常。
+- **验证**：离线脚本 `game/tools/pvp_flow_test.js` 11/11 PASS；实机 `emulator-5556` 验证排行、挑战名单、挑战券补充、进攻阵容设置、挑战与战斗结算（胜/负）、挑战记录、商店兑换全链路无 JS 异常，不再出现 `this.classStorage[e] is not a constructor`；190/190 回归 0 异常。
+
+## 10. 自动存档、招募令、商店列表与莱塔全资源位补齐（2026-12-29）
+
+- **自动保存机制**：旧版仅有 `resp.code === 0` 时 `saveState()`，且未把客户端 `window.gdata` 变化同步回来。现改为 `OfflineSocket.request` 每次响应（含条件码）都 `saveState()`，另加 `setInterval(syncFromClientAndSave, 2000)`、`cc.game.EVENT_HIDE` 与 `beforeunload` 兜底；`loadState()`/`handle()` 归一化英雄对象并迁移旧存档。抽卡奖励以 `类型:"宝宝"` 写入 `gdata.背包`、更新 `召唤角色`/`获取宝宝`/`获得<宝宝名>`/`抽卡没三星`/`招募令获得<活动日期>` 计数；幼儿园 `baobaoGrowup` 孵化后的英雄写入 `gdata.英雄`。`game/tools/gacha_save_test.js` 18/18 PASS，包含重启后英雄/宝宝/计数保留。
+- **招募令（`Game.getUpHero`）**：客户端 `UIDragonCarMain` 的 `bindMessage("Game","getUpHero")` 读 `t.奖励` 中 `类型:"宝宝"` 的条目、`CItem.getBaoBaoBasedata(id).星级`，并写 `xfx.data.diamondRewardList` 后播抽卡视频，视频结束或点「跳过」才 `emit("钻石抽奖")` → `showReward()` 弹头像。三处缺陷已修：
+  1. 服务端 `getUpHero` 本地实现为 `gacha(1, "ticket", "up")`，消耗 `消耗品 id=7` 单抽券；
+  2. `招募令获得<活动日期>` 仅在抽中 `data_字典.抽卡概率up保底` 指定 UP 角色（10 茜蒂恩）时 +1；旧版每次抽取都 +1 会让客户端把 `getController("招募令").selectedIndex` 切到 0 并隐藏按钮；
+  3. 部分环境 VideoPlayer 不触发 `completed`，补丁在 `getUpHero` 响应后 3.5 秒检查 `UIReward` 是否可见，不可见则关闭视频兜底调用 `xfx.Main.showReward(xfx.data.diamondRewardList)`。实机确认「获得物品」弹窗显示宝宝头像，连续抽取正常。
+- **商店列表字段**：客户端 `Shop.getItems`/`Shop.refresh` 回调读 `t.gdata.金币商店`/`虹石商店`，旧版只返回 `r.list`，进入感召殿时抛 `Cannot read property 'length' of undefined` 并反复触发 `Mail.list`。现 `ensureShopLists(g)` 按 `data_商店_金币`/`data_商店_虹石` 生成带 `可购买`/`限购次数`/`折扣` 的数组，`isCoinShop()` 同时兼容 `"金币"` 与 `"1"`，`Shop.buy`/`refresh` 同步限购计数。
+- **单个角色所需全部资源位（以 15 号莱塔为样板）**：
+  - **FairyGUI 11 个图标槽**（`魔女资源` 包，均以 `<id><名称><本体>` 开头）：魔女图标、外出中、宝宝头像框、碎片、排队框、必杀技、必杀技激活、奇遇按钮、相册、Q版人物、校园移动；hook `fgui.UIPackage.getItemURL` 动态注入 `PackageItem`。
+  - **3 组 spine**：`spine/人设/015jianduw_person`、`spine/Q版/015jianduw_q`、`spine/宝宝/015jianduw_*`；hook `cc.resources.load` 返回合成 `sp.SkeletonData`。
+  - **4 个客户端硬编码映射**：`xfx.Main.nameChange`/`QNameChange`/`actionNameChange`/`newHero`，字符串 `"莱塔箭毒蛙"` 映射到 `015jianduw_*`。
+  - **战斗类**：`xfx.addClassLoader("Hero15", Hero15)`（继承 `Hero14`，`skillAttack` 置空以免借用菲儿专属必杀视频/配音），供 `UIFightMain.showPos` 的 `xfx.createClass("Hero" + 英雄id)` 使用。
+  - **视频**：原版自带 `video/15莱塔毒箭蛙视频` 与反转视频，无需补。
+- **Cocos 2.4 JSB 关键坑**：`new sp.SkeletonData()` 与 `sd.reset()` 均触发 `this.__initProps__ is not a function`，改用 `Object.create(sp.SkeletonData.prototype)` 并直接初始化 `_skeletonCache`/`_atlasCache`/`_skeletonJson`/`_atlasText`/`textures`/`textureNames`/`scale`；`cc.resources.load(path, sp.SkeletonData, cb)` 的第二个参数是 CCClass 函数，包装器必须按三参形式区分 `type` 与 `callback`，否则会把类型当回调调用。立绘 `game/patch/laita-portrait.png`（600×900）由原版视频帧裁制，随包写入 `assets/assets/resources/laita_portrait.png`。
+- **最终验证**：`node --check`、190/190 回归 0 异常、`gacha_save_test.js` 18/18、`pvp_flow_test.js` 11/11；实机 `emulator-5556` 确认莱塔头像+立绘、招募令头像弹窗、抽卡后重启存档保留、商店/感召殿无 JS 异常。

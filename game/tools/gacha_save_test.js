@@ -1,0 +1,80 @@
+/* L1 抽卡/招募令/幼儿园孵化/自动保存回归（不进 Git） */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const zlib = require("zlib");
+const ROOT = path.resolve(__dirname, "../..");
+const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
+const store = {};
+const sandbox = {
+  console: { log() {}, error(...a) { console.error("[TEST]", ...a); } },
+  Date, Math, JSON, parseInt, parseFloat, isNaN, String, Number, Object, Array, RegExp, Error,
+  setInterval() {}, setTimeout() {}, clearInterval() {},
+  cc: { sys: { localStorage: {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); }
+  } } },
+  pako: { deflate: (s) => zlib.deflateSync(Buffer.from(s, "utf8")) },
+  window: {
+    OFFLINE_SYSDATA: read("game/data/sysdata.json"),
+    OFFLINE_INITIAL_STATE: read("game/data/initial-state.json"),
+    OFFLINE_ACTION_SAMPLES: read("game/data/action-samples.json")
+  }
+};
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, "game/patch/offline-server.js"), "utf8"), sandbox);
+const S = sandbox.window.OFFLINE_GAME_SERVER;
+const handle = S.handle;
+const g = S.state.gdata;
+let pass = 0;
+function assert(cond, label, extra) {
+  if (!cond) { console.error("FAIL", label, extra || ""); process.exitCode = 1; }
+  else { pass++; console.log("PASS", label, extra || ""); }
+}
+
+// 1) 金币单抽 / 十连抽
+const r1 = handle("Game", "coinDraw", { times: 1 });
+assert(r1.code === 0 && r1.奖励.length === 1, "金币单抽返回 1 个奖励");
+assert(r1.奖励[0].类型 === "宝宝" && r1.奖励[0].名称.endsWith("宝宝"), "抽卡奖励类型为宝宝", JSON.stringify(r1.奖励[0]));
+assert(r1.扣减.length === 1 && Number(r1.扣减[0].id) === 3, "金币扣减 200", JSON.stringify(r1.扣减));
+
+const r2 = handle("Game", "coinDraw", { times: 10 });
+assert(r2.code === 0 && r2.奖励.length === 10 && r2.奖励.every(x => x.类型 === "宝宝"), "金币十连抽返回 10 个宝宝");
+
+// 2) 招募令（单抽券）UP 单抽
+const ticketBefore = Number(g.背包.find(x => x.id === "7" && x.类型 === "消耗品").数量);
+const r3 = handle("Game", "getUpHero", {});
+assert(r3.code === 0 && r3.奖励.length === 1 && r3.奖励[0].类型 === "宝宝", "招募令返回宝宝头像奖励", JSON.stringify(r3.奖励));
+assert(Number(g.背包.find(x => x.id === "7" && x.类型 === "消耗品").数量) === ticketBefore - 1, "招募令消耗 1 张单抽券");
+assert(g.统计["召唤角色"] && Number(g.统计["召唤角色"].日) === 12, "召唤角色日计数累加到 12", JSON.stringify(g.统计["召唤角色"]));
+
+// 3) 宝宝确实进入背包（客户端 fillBagList 可读）
+const babies = g.背包.filter(x => x.类型 === "宝宝");
+const babyTotal = babies.reduce((s, x) => s + Number(x.数量), 0);
+assert(babies.length >= 3 && babyTotal === 12 && babies.every(x => x.数量 > 0), "宝宝进入背包并持久化（合计 12 只）", JSON.stringify(babies.slice(0,4)));
+
+// 4) 委托孵化 → 加速 → 成长 → 英雄进入 gdata.英雄
+const b0 = babies[0];
+const bed = g.魔女幼儿园.床位.find(x => Number(x.状态) === 0);
+assert(!!bed, "存在空床位");
+const tr = handle("Kindergarten", "train", { bed_pos: bed.位置, baobao_id: b0.id });
+assert(tr.code === 0 && Number(bed.状态) === 1 && Number(bed.宝宝id) === Number(b0.id), "放置宝宝到床位", JSON.stringify(bed));
+const beforeCount = g.英雄.length;
+const grow0 = handle("Kindergarten", "baobaoGrowup", { bed_pos_list: [bed.位置] });
+assert(grow0.奖励.length === 0, "未到孵化时间不能提前收获");
+bed.结束时间 -= 999999;
+S.save();
+const grow1 = handle("Kindergarten", "baobaoGrowup", { bed_pos_list: [bed.位置] });
+assert(grow1.奖励.some(x => x.类型 === "英雄"), "孵化完成返回英雄奖励", JSON.stringify(grow1.奖励));
+assert(g.英雄.length === beforeCount + 1, "英雄进入 gdata.英雄");
+assert(Number(bed.状态) === 0 && bed.宝宝id === undefined, "床位清空");
+S.save();
+
+// 5) 自动保存：模拟重启，从 localStorage 重新加载
+const saved = store["mfkwg_offline_save_v1"];
+assert(!!saved, "localStorage 存在存档");
+const parsed = JSON.parse(saved);
+assert(parsed.gdata.英雄.length === beforeCount + 1, "重启后英雄保留");
+assert(parsed.gdata.背包.filter(x => x.类型 === "宝宝").length === babies.length, "重启后宝宝背包保留");
+assert(parsed.gdata.统计["召唤角色"].日 === 12, "重启后召唤计数保留");
+console.log("gacha/save/kindergarten PASS", pass);

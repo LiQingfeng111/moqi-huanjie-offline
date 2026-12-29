@@ -20,7 +20,7 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `64cb8424...21d5`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（约 343 MB，SHA-256 `fb40140a...ec230`）。私有仓库需登录 `LiQingfeng111` 账号下载。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**（协议默认已勾选，不要重复点）：
@@ -70,9 +70,20 @@ python game/tools/play_server.py
 
 已用 **原服影子玩家（独立随机账号，201 步真实开局 + 190 个 `wsSend` 全量动作，响应按 `server`/`action` 严格匹配）** 逐字段对照离线单机版，并修复所有可修复的行为差异。完整矩阵、量化结果与复现命令见 [`docs/DIFF-MATRIX.md`](docs/DIFF-MATRIX.md)。
 
-已实现本地闭环并按原服条件码对齐的主要玩法：公会创建与管理、**竞技场全链路（排行、对手、进攻阵容设置、挑战与胜负结算、积分/竞技币、挑战记录、商店兑换、虹石/挑战券补充次数）**、放置挂机与温泉招待、野外巡逻、幼儿园育成与加速、装备强化与英雄进阶、晶石迷宫状态/魂灵行商/公会支援、商城限购与刷新、任务/签到/邮件/好友、充值/月卡点击即完成付费。
+已实现本地闭环并按原服条件码对齐的主要玩法：公会创建与管理、**竞技场全链路（排行、对手、进攻阵容设置、挑战与胜负结算、积分/竞技币、挑战记录、商店兑换、虹石/挑战券补充次数）**、**招募令（单抽券）与金币/虹石抽卡 → 宝宝背包 → 幼儿园孵化 → 英雄入库 → 自动存档**、放置挂机与温泉招待、野外巡逻、装备强化与英雄进阶、晶石迷宫状态/魂灵行商/公会支援、商城限购与刷新、任务/签到/邮件/好友、充值/月卡点击即完成付费。
 
-竞技场从新号可直接体验：测试层开启原版白名单开关 `资料.白名单=1`（免去通关 3-4 的前置）、每日次数 8 次并补 8 张「竞技场挑战券」。
+竞技场从新号可直接体验：测试层开启原版白名单开关 `资料.白名单=1`（免去通关 3-4 的前置）、每日次数 8 次并补 8 张「竞技场挑战券」、8 张「单抽券」。
+
+### 自动保存机制
+
+`mfkwg_offline_save_v1` 写在 Cocos `cc.sys.localStorage` 对应的本地 SQLite 中，四路触发确保抽卡/孵化/战斗等状态不会丢：
+
+1. **每次协议请求返回都落盘**（不再只在 `code === 0` 时保存，条件码请求引起的状态变化同样保存）；
+2. 每 2 秒 `syncFromClientAndSave()` 把客户端 `window.gdata` 与服务端状态对齐后落盘；
+3. `cc.game.EVENT_HIDE`（切后台）与 `beforeunload` 再保存一次；
+4. 启动 `loadState()` 读取存档并归一化英雄/宝宝对象，兼容旧存档迁移。
+
+抽卡奖励以 `类型: "宝宝"` 写入 `gdata.背包` 并同步 `召唤角色` / `获得<宝宝名>` / `抽卡没三星` / `招募令获得<活动日期>` 等计数；「招募令获得」只在抽中 UP 限定角色（茜蒂恩）时递增（与客户端隐藏招募令按钮的条件一致）。当抽卡视频未触发完成事件时，补丁 3.5 秒兜底直接弹出「获得物品」头像，避免点了不出头像。
 
 ### 单机模式有意差异（非缺陷）
 
@@ -85,7 +96,7 @@ python game/tools/play_server.py
 ### 已知限制
 
 - `classes2.dex` 中屏蔽 TapSDK 的补丁基于绝对偏移 `0x0C4478`，换版本会失效。
-- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中本来就没有头像图标（原版 APK 1.2.723 自身漏打包，仅带两条莱塔视频）；离线版已从原版视频帧裁制补充 `game/patch/laita-icon.png` 并注入 FairyGUI，伙伴页头像正常显示。原版详情、技能与数值完整。
+- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包与 `spine/人设` 中本来就没有图像（原版 APK 1.2.723 自身漏打包，仅带两条莱塔视频）；离线版已从原版视频帧裁制补充 `game/patch/laita-icon.png`（160×200 头像）与 `game/patch/laita-portrait.png`（600×900 立绘），随包写入 `assets/assets/resources/` 并注入 FairyGUI 11 个图标槽、人设/Q版/宝宝 spine 与 `nameChange`/`QNameChange`/`actionNameChange`/`newHero`/`Hero15` 战斗类，伙伴页头像与角色详情立绘均已实机显示。原版技能与数值完整。
 - 若发现某入口提示与原版不一致，请按 `docs/PLAYTEST-GUIDE.md` 第 7 节反馈。
 
 ---
@@ -94,8 +105,10 @@ python game/tools/play_server.py
 
 | 路径 | 层级 | 说明 |
 | --- | --- | --- |
-| `game/patch/offline-server.js` | L0 | 离线服务端核心补丁、状态机、存档、货币体验层、竞技场闭环、莱塔图标注入 |
+| `game/patch/offline-server.js` | L0 | 离线服务端核心补丁、状态机、自动存档、货币体验层、竞技场闭环、招募令头像兜底、商店列表、莱塔图标/立绘注入 |
 | `game/patch/laita-icon.png` | L0 | 从原版莱塔视频帧裁制的 160×200 补充头像，随包写入 `assets/assets/resources/laita_icon.png` |
+| `game/patch/laita-portrait.png` | L0 | 从原版莱塔视频帧裁制的 600×900 补充立绘，随包写入 `assets/assets/resources/laita_portrait.png` |
+| `game/tools/gacha_save_test.js`, `pvp_flow_test.js` | L0 | 抽卡/幼儿园/存档与竞技场闭环 Node 回归（CI 必跑） |
 | `game/tools/build_offline.py` | L0 | 解密/注入/XXTEA 回写/DEX patch/重建 APK |
 | `game/tools/decompile_all.py` | L0 | 一键解密原版全部 `.jsc` 并生成资源索引 |
 | `game/tools/extract_actions.py`, `probe_server.py`, `gen_action_*.py` | L0 | 动作提取、原服探测、规则与模板生成 |
@@ -136,14 +149,14 @@ python game/tools/build_offline.py [--use-decompiled]
 | 改货币、成长、掉落、技能数值 | `game/data/sysdata.json`（68 张表单一真源）/ `game/data/initial-state.json` |
 | 改协议响应、状态机、存档、99999999 货币层 | `game/patch/offline-server.js` |
 | 改客户端 UI 逻辑、新增玩法入口 | `game/decompiled/assets/assets/main/index.js`，构建时加 `--use-decompiled` |
-| 替换/追加角色立绘、图标、音频 | 参照 `game/data/asset-index.json` 的 `spine_character_dirs` 与逻辑路径/UUID 映射 |
+| 替换/追加角色立绘、图标、音频 | 参照 `game/data/asset-index.json` 的 `spine_character_dirs` 与逻辑路径/UUID 映射；新增一个角色须同时覆盖 11 个 FairyGUI 图标槽、3 组 spine（人设/Q版/宝宝）、`nameChange`/`QNameChange`/`actionNameChange`/`newHero` 映射及 `Hero<id>` 战斗类，莱塔的完整注入实现见 `game/patch/offline-server.js` 的 `installLaita*` |
 | 微调某个 action 的原服响应模板 | `game/data/action-samples.json` |
 
 关键实现要点：
 
 - Cocos `.jsc` 为 XXTEA + gzip，密钥 `4ca968f1-ff7e-48`；回写必须追加 **4 字节对齐补零 + 原始 gzip 长度小端 u32**，否则报 `Can't decrypt code for assets/main/index.jsc`。
 - 协议请求 `{"server","action","data","sign"}`，签名 `md5(o + server + action + "y$xQ%!8Mj(PIC1&1z_")`；响应 `Base64(zlib.deflate(JSON))`，中文需 `\uXXXX` 转义并直接对 deflate 字节做 Base64。
-- Node 沙箱全量回归：`game/tools/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**。
+- Node 沙箱全量回归：`game/tools/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**；`gacha_save_test.js`（抽卡/幼儿园/存档 18 项）与 `pvp_flow_test.js`（竞技场闭环 11 项）均纳入 CI。
 - 与原服逐功能对照：`python game/tools/shadow_probe.py` → `python game/tools/gen_action_samples.py` → `node game/tools/shadow_diff.js` → `node game/tools/diff_actions.js`（输出 L1 报告到 `.local/verify/`，方法见 `docs/DIFF-MATRIX.md`）。
 
 ---

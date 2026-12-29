@@ -43,6 +43,9 @@
 | 商城与任务 | `Shop.buyItem`/`refresh`、`Task.oneKeyRewardActivity` 提示与原服不符 | 按商品表与限购校验；`refresh` 消耗返回 `40004 道具数量不足`；活动奖励无可领项按真源返回 `-1 暂无可领取的活动奖励` |
 | 温泉招待 | 未招待时 40005 / 串台 | `hotSpringInvite` 校验英雄（40005 非法英雄数据），`hotSpringAdvanced*`/`hotSpringReward` 未招待返回 `-1 当前没有英雄在温泉招待中` |
 | 月卡与实名 | `rewardMonthCard`/`resetPwd`/`validateIdCard` 固定报错 | `rewardMonthCard`/`resetPwd` 成功并写状态；实名校验按存档 `idcard` 判定，错误返回 `-1 身份证码有误，请重试` |
+| 存档与自动保存 | 旧版仅 `code===0` 时保存，抽卡/状态变化可能丢失；未同步客户端 `gdata` | 每次协议请求返回都落盘 + 每 2 秒 `syncFromClientAndSave()` + `EVENT_HIDE`/`beforeunload` 兜底；抽卡返还 `类型:"宝宝"` 奖励写入 `gdata.背包` 并同步 `召唤角色`/`获得<宝宝名>` 等计数，幼儿园孵化产物写入 `gdata.英雄`；重启后英雄/宝宝/计数保留（18/18 回归通过） |
+| 招募令与抽卡头像 | `Game.getUpHero` 未本地实现，点击后不出头像；`招募令获得<活动日期>` 误在每次抽取时 +1 导致按钮被客户端隐藏；抽卡视频在部分环境不触发 `completed`，奖励弹窗永不出现 | `getUpHero` 走 `gacha(1, "ticket", "up")` 返回 `类型:"宝宝"` 奖励并消耗单抽券；`招募令获得<up>` 仅在抽中 UP 限定角色（茜蒂恩）时递增；视频未完成时 3.5 秒兜底直接 `showReward()` 弹出头像；实机连续抽取头像正常显示 |
+| 商店列表 | `Shop.getItems` 只返回 `r.list`，客户端读 `t.gdata.金币商店`/`虹石商店` 报 `Cannot read property 'length' of undefined` | 按 `data_商店_金币`/`data_商店_虹石` 生成 `gdata.金币商店`/`虹石商店`（含 `可购买`/`限购次数`/`折扣`），`type` 同时兼容 `"金币"` 与 `"1"`；感召殿与商店页无 JS 异常 |
 
 ## 4. 有意差异（单机模式设计，非缺陷）
 
@@ -62,7 +65,7 @@
 - **多返回良性字段（42 项）**：离线状态机为可玩性额外返回 `gate_info`、`建筑`、`friend_lately_list`、`guild_history`、`maze_*` 等字段，原服在对应测试条件下未返回；客户端按字段名读取，多余字段不改变 UI 表现。
 - **原服主动推送（对照标记 `_pushes`）**：原服在少数响应中夹带服务端推送消息，对照脚本记录为 `_pushes`，离线版无推送、改为本地状态同步。
 - **条件放宽（44 项）**：除第 4 节有意差异外，主要是随机抽卡导致两账号英雄集合不同、探测使用通用参数（如 `hero_id=1`、`guild_id=1`）触发原服参数校验；离线版对合法 UI 操作均能返回正确结果，190/190 回归 0 异常。
-- **原版资源限制与单机补齐**：15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无头像图标（`asset-index.json` 中仅命中两条莱塔视频，FGUI 包二进制内仅有 1~14 号角色图标），属原版 APK 1.2.723 自身漏打包；离线版从原版自带 `video/15莱塔毒箭蛙视频` 抽帧裁制 `game/patch/laita-icon.png`（160×200），随包写入 `assets/assets/resources/laita_icon.png` 并 hook `fgui.UIPackage.getItemURL` 动态注入，实机伙伴页头像已正常显示；详情/技能/数值原版即完整。
+- **原版资源限制与单机补齐**：15 号角色「莱塔」在 FairyGUI `魔女资源` 包与 `spine/人设` 中均无图像（`asset-index.json` 中仅命中两条莱塔视频，FGUI 包二进制内仅有 1~14 号角色图标），属原版 APK 1.2.723 自身漏打包。离线版从原版自带 `video/15莱塔毒箭蛙视频` 抽帧裁制 `game/patch/laita-icon.png`（160×200 头像）与 `game/patch/laita-portrait.png`（600×900 立绘），随包写入 `assets/assets/resources/`；注入覆盖 **11 个 FairyGUI 图标槽**（魔女图标、外出中、宝宝头像框、碎片、排队框、必杀技、必杀技激活、奇遇按钮、相册、Q版人物、校园移动）、**3 组 spine**（人设/Q版/宝宝）、**4 个客户端名字映射**（`nameChange`/`QNameChange`/`actionNameChange`/`newHero`）与 **`Hero15` 战斗类**。Cocos 2.4 JSB 下 `sp.SkeletonData` 用 `Object.create` 绕过 `__initProps__` 并直接初始化纯 JS 字段；`cc.resources.load` 包装器按三参形式区分 `sp.SkeletonData` 类型与回调。实机伙伴页头像与角色详情立绘均已正常显示；技能/数值原版即完整。
 
 ## 6. 复现命令
 

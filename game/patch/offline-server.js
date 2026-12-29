@@ -35,15 +35,22 @@
     }
   }
 
-  // 单机测试便利：原服开局背包仅有货币，补 8 张竞技场挑战券以便直接体验「挑战券补充次数」；
+  // 单机测试便利：原服开局背包仅有货币，补 8 张竞技场挑战券、8 张招募单抽券；
   // 启用原版自带 gdata.资料.白名单=1 测试开关，免去先通关 3-4 才能进竞技场的前置门槛
   function ensureTestItems(g) {
     if (!g) return;
     if (g.资料) g.资料.白名单 = 1;
     if (!g.背包) return;
+    var has = {};
     for (var i = 0; i < g.背包.length; i++)
-      if (String(g.背包[i].id) === "8" && g.背包[i]["类型"] === "消耗品") return;
-    g.背包.push({ id: "8", "类型": "消耗品", "名称": "竞技场挑战券", "数量": 8 });
+      if (g.背包[i]["类型"] === "消耗品") has[String(g.背包[i].id)] = true;
+    if (!has["8"]) g.背包.push({ id: "8", "类型": "消耗品", "名称": "竞技场挑战券", "数量": 8 });
+    if (!has["7"]) g.背包.push({ id: "7", "类型": "消耗品", "名称": "单抽券", "数量": 8 });
+    // 单机体验层：幼儿园初始未建造，直接开放 1 号床位以便抽到的宝宝可立即孵化
+    if (g.魔女幼儿园 && Array.isArray(g.魔女幼儿园.床位) && g.魔女幼儿园.床位.length) {
+      if (num(g.魔女幼儿园.阶段) < 1) g.魔女幼儿园.阶段 = 1;
+      if (num(g.魔女幼儿园.床位[0].状态) === -1) g.魔女幼儿园.床位[0].状态 = 0;
+    }
   }
 
   function loadState() {
@@ -74,22 +81,50 @@
 
   var S = loadState();
   var X = S.extra;
+  var _lastSaved = "";
+  var _pending = 0;
   function saveState() {
     try {
-      if (typeof cc !== "undefined" && cc.sys && cc.sys.localStorage)
-        cc.sys.localStorage.setItem(SAVE_KEY, JSON.stringify(S));
-    } catch (e) {}
+      if (typeof cc !== "undefined" && cc.sys && cc.sys.localStorage) {
+        var txt = JSON.stringify(S);
+        if (txt === _lastSaved) return;
+        cc.sys.localStorage.setItem(SAVE_KEY, txt);
+        _lastSaved = txt;
+      }
+    } catch (e) { console.error("[offline-save] " + e); }
+  }
+  // 客户端 window.gdata 是每次响应后被 Object.keys 覆盖的运行时真源；
+  // 无在途请求时把它同步回本地存档，避免客户端本地变更（抽卡/设置/孵化）丢失。
+  var _lastClientGdata = "";
+  function syncFromClientAndSave() {
+    if (_pending > 0) return;
+    if (typeof window === "undefined" || !window.gdata || !window.gdata.资料) return;
+    try {
+      var txt = JSON.stringify(window.gdata, function (k, v) { return k === "basedata" ? undefined : v; });
+      if (txt === _lastClientGdata) return;
+      _lastClientGdata = txt;
+      S.gdata = JSON.parse(txt);
+      topUpCurrencies(S.gdata);
+      ensureTestItems(S.gdata);
+      saveState();
+    } catch (e) { console.error("[offline-save sync] " + e); }
   }
 
   function findTable(name) { return (SYSDATA && SYSDATA[name]) || []; }
-  function bagItem(id) {
+  function bagItem(id, type) {
     var g = S.gdata;
-    for (var i = 0; i < g.背包.length; i++)
-      if (String(g.背包[i].id) === String(id)) return g.背包[i];
+    // 指定了类型就必须严格同类型匹配：宝宝/货币/消耗品会共用 1~15 的 id 段
+    if (type) {
+      for (var i = 0; i < g.背包.length; i++)
+        if (String(g.背包[i].id) === String(id) && g.背包[i]["类型"] === type) return g.背包[i];
+      return null;
+    }
+    for (var j = 0; j < g.背包.length; j++)
+      if (String(g.背包[j].id) === String(id)) return g.背包[j];
     return null;
   }
   function addBag(id, count, type, name) {
-    var it = bagItem(id);
+    var it = bagItem(id, type);
     if (it) { it.数量 = num(it.数量) + count; }
     else {
       var def = null;
@@ -133,29 +168,109 @@
   }
 
   // 核心玩法：抽卡
-  function gacha(times, currency) {
-    var pool = findTable("data_抽卡");
-    var rewards = [];
-    // 原服抽卡池不含战斗单位（如 1001 卫兵，无主动/被动技能与立绘）
-    var heroes = findTable("data_角色").filter(function (h) { return !!h.主动技能 && !!h.被动技能; });
-    var cost = currency === "diamond" ? 180 : 100;
-    var bag = bagItem(currency === "diamond" ? "4" : "3");
-    if (!bag) { addBag(currency === "diamond" ? "4" : "3", 0, "货币", currency === "diamond" ? "虹石" : "金币"); bag = bagItem(currency === "diamond" ? "4" : "3"); }
-    var n = Math.max(1, Math.min(10, num(times, 1)));
-    for (var k = 0; k < n; k++) {
-      var e = pool.length ? pool[rand(pool.length)] : null;
-      var hero = heroes.length ? heroes[rand(heroes.length)] : null;
-      var hid = hero ? hero.id : (k + 1);
-      if (S.gdata.已拥有英雄.indexOf(String(hid)) < 0) S.gdata.已拥有英雄.push(String(hid));
-      var exists = false;
-      for (var h = 0; h < S.gdata.英雄.length; h++)
-        if (String(S.gdata.英雄[h].id) === String(hid) || String(S.gdata.英雄[h].英雄id) === String(hid)) { exists = true; break; }
-      if (!exists) S.gdata.英雄.push(makeHero(hid));
-      rewards.push({ 类型: "英雄", id: String(hid), 名称: hero ? hero.名称 : ("魔法使" + hid), 数量: 1 });
-      if (e && e.奖励) addRewardString(e.奖励);
+  // 原服真源：抽卡奖励是「宝宝」物品（类型=宝宝、id=角色id），进入 gdata.背包，
+  // 再由玩家在幼儿园 train → baobaoGrowup 孵化成 gdata.英雄；
+  // 客户端 UIIcon.showData / UIReward.onBind 也只对 类型=="宝宝" 设置宝宝头像框与三星特效。
+  function dictEntry(name) {
+    var arr = rows("data_字典");
+    for (var i = 0; i < arr.length; i++) if (arr[i].dict_name === name) return arr[i];
+    return null;
+  }
+  function dictValue(name, def) {
+    var e = dictEntry(name);
+    return e ? e.dict_value : def;
+  }
+  function drawCost(pool, times) {
+    var arr = rows("data_抽卡_消耗"), def = null;
+    for (var i = 0; i < arr.length; i++)
+      if (arr[i]["卡池"] === pool && num(arr[i]["次数"]) === times) { def = arr[i]; break; }
+    if (!def) return { currency: pool === "福利院" ? "3" : "4", count: (pool === "福利院" ? 200 : 148) * times };
+    var c = parseReward(def["消耗"]);
+    return { currency: c.length ? String(c[0].id) : "3", count: c.length ? num(c[0].数量) : 0 };
+  }
+  function drawHeroId(poolName) {
+    var poolRows = rows("data_抽卡").filter(function (x) { return x["卡池"] === poolName; });
+    var cnt = num(S.gdata.统计["召唤角色"] && S.gdata.统计["召唤角色"].日, 0);
+    var col = cnt < 10 ? "概率1-10" : cnt < 20 ? "概率11-20" : cnt < 30 ? "概率21-30" : "概率31-38";
+    var chosen = null, total = 0;
+    for (var i = 0; i < poolRows.length; i++) total += num(poolRows[i][col]);
+    if (total > 0) {
+      var roll = rand(total), acc = 0;
+      for (i = 0; i < poolRows.length; i++) {
+        acc += num(poolRows[i][col]);
+        if (roll < acc) { chosen = poolRows[i]; break; }
+      }
     }
-    if (bag) bag.数量 = Math.max(0, num(bag.数量) - cost * n);
-    return { 奖励: rewards, 扣减: [{ id: currency === "diamond" ? "4" : "3", 数量: cost * n }] };
+    // 保底：抽卡没三星达到字典阈值时必出 3 星档
+    var no3 = num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0);
+    if (no3 >= num(dictValue("抽卡概率up保底次数", 39), 39)) {
+      var three = poolRows.filter(function (x) { return num(x.星级) === 3; });
+      if (three.length) chosen = three[0];
+    }
+    var candidates = [];
+    if (chosen) {
+      if (poolName === "概率up池" && chosen["概率up角色"])
+        candidates = parseReward(chosen["概率up角色"]).map(function (x) { return String(x.id); });
+      if (!candidates.length && chosen["保底100次没出货必定获得"])
+        candidates = parseReward(chosen["保底100次没出货必定获得"]).map(function (x) { return String(x.id); });
+      if (!candidates.length && chosen["卡池角色"])
+        candidates = parseReward(chosen["卡池角色"]).map(function (x) { return String(x.id); });
+    }
+    // 测试层：新号普通关卡仅 2，按原服会只抽到 6/9 号；放开抽卡池到 9 关以便体验全部 14 个角色
+    var stage = Math.max(num(S.gdata.资料.普通关卡ID, 1), 9);
+    var valid = candidates.filter(function (hid) {
+      var h = row("data_角色", hid), b = row("data_物品_宝宝", hid);
+      return h && b && h.主动技能 && h.被动技能 && num(h.卡池解锁关卡, 9999) <= stage;
+    });
+    if (!valid.length) {
+      valid = rows("data_角色").filter(function (h) {
+        return h.主动技能 && h.被动技能 && row("data_物品_宝宝", h.id) && num(h.卡池解锁关卡, 9999) <= stage;
+      }).map(function (h) { return String(h.id); });
+    }
+    return valid.length ? valid[rand(valid.length)] : "1";
+  }
+  function gacha(times, currency, mode) {
+    var n = Math.max(1, Math.min(10, num(times, 1)));
+    if (mode === "up") n = 1; // 招募令（单抽券）固定单抽
+    var poolName = mode === "up" ? "概率up池"
+      : (currency === "diamond" ? (dictValue("抽卡概率up", "1") === "1" ? "概率up池" : "常规虹石池") : "金币卡池");
+    var cost = mode === "up" ? { currency: "7", count: 1 }
+      : drawCost(currency === "diamond" ? "圣殿堂" : "福利院", n);
+    var rewards = [], deducted = [];
+    for (var k = 0; k < n; k++) {
+      var hid = drawHeroId(poolName);
+      var def = row("data_角色", hid) || {};
+      var baby = row("data_物品_宝宝", hid) || { id: hid, 物品名称: (def.名称 || "魔法使") + " 宝宝" };
+      rewards.push({ 类型: "宝宝", id: hid, 名称: baby.物品名称, 数量: 1 });
+      addBag(hid, 1, "宝宝", baby.物品名称);
+      bumpCounter("召唤角色", 1);
+      bumpCounter("获取宝宝", 1);
+      bumpCounter("获得" + baby.物品名称, 1);
+      if (num(def.星级, 1) >= 3)
+        bumpCounter("抽卡没三星", -num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0));
+      else bumpCounter("抽卡没三星", 1);
+      if (mode === "up") {
+        // 原服「招募令获得<活动日期>」只在抽中 UP 限定角色时 +1，
+        // 客户端一旦该计数 > 0 就把招募令按钮切换为「已获得」并禁用
+        var upHero = dictValue("抽卡概率up保底", "10");
+        if (String(hid) === String(upHero))
+          bumpCounter("招募令获得" + (dictEntry("抽卡概率up") ? dictEntry("抽卡概率up").dict_param : ""), 1);
+        bumpCounter("概率up获得总次数", 1);
+      }
+    }
+    if (currency === "diamond" && n === 10) bumpCounter("虹石10连抽卡", 1);
+    if (currency === "coin" && n === 10) bumpCounter("金币10连抽卡", 1);
+    var costType = cost.currency === "7" ? "消耗品" : "货币";
+    var costItem = bagItem(cost.currency, costType);
+    if (!costItem) {
+      addBag(cost.currency, 0, costType, cost.currency === "7" ? "单抽券" : undefined);
+      costItem = bagItem(cost.currency, costType);
+    }
+    if (costItem && cost.count > 0) {
+      costItem.数量 = Math.max(0, num(costItem.数量) - cost.count);
+      deducted.push({ 类型: costItem.类型, id: String(cost.currency), 数量: cost.count });
+    }
+    return { 奖励: rewards, 扣减: deducted };
   }
 
   // ===== 全量业务真源辅助（23 server / 190 action，基于原服探测与 sysdata 68 表） =====
@@ -657,30 +772,85 @@
     it.数量 = num(it.数量) - num(d.count, 1);
   };
 
-  // --- Kindergarten（8 项，本地床位状态机）---
+  // --- Kindergarten（8 项，直接操作客户端真源 gdata.魔女幼儿园.床位）---
+  // 原服床位真源（.local/probe/Kindergarten__upgrade.json）：
+  // {位置, 状态:-1未解锁/0空/1孵化中, 宝宝id, 开始时间, 结束时间, 魔女数据, 帐号经验, 锁定}
+  function bedOf(pos) {
+    var kg = S.gdata.魔女幼儿园 || (S.gdata.魔女幼儿园 = { 阶段: 0, 扩建次数: 0, 床位上限: 6, 床位: [] });
+    kg.床位 = kg.床位 || [];
+    for (var i = 0; i < kg.床位.length; i++)
+      if (String(kg.床位[i].位置) === String(pos)) return kg.床位[i];
+    return null;
+  }
   H["Kindergarten.extend"] = function (d, r) {
-    var beds = dictField("beds", {});
-    beds["1"] = beds["1"] || { 状态: "空" };
+    var kg = S.gdata.魔女幼儿园;
+    kg.扩建次数 = num(kg.扩建次数) + 1;
+    for (var i = 0; i < kg.床位.length; i++)
+      if (num(kg.床位[i].状态) === -1) { kg.床位[i].状态 = 0; break; }
   };
   H["Kindergarten.unlock"] = function (d, r) {
-    var beds = dictField("beds", {});
-    beds[String(d.bed_pos || 1)] = { 状态: "空" };
+    var b = bedOf(d.bed_pos || 1);
+    if (b) b.状态 = 0;
   };
-  H["Kindergarten.lock"] = function (d, r) { var beds = dictField("beds", {}); delete beds[String(d.bed_pos || 1)]; };
+  H["Kindergarten.lock"] = function (d, r) {
+    var b = bedOf(d.bed_pos || 1);
+    if (b) b.锁定 = true;
+  };
   H["Kindergarten.train"] = function (d, r) {
-    var beds = dictField("beds", {});
-    beds[String(d.bed_pos || 1)] = { 状态: "育成", 宝宝: d.baobao_id, 开始时间: now() };
+    var b = bedOf(d.bed_pos), hid = String(d.baobao_id || "");
+    if (!b) { r.code = -1; r.msg = "床位不存在"; return; }
+    if (num(b.状态) !== 0) { r.code = -1; r.msg = "该床位正在孵化中"; return; }
+    var it = bagItem(hid, "宝宝");
+    if (!it || num(it.数量) < 1) { r.code = 40004; r.msg = "道具数量不足"; return; }
+    var def = row("data_物品_宝宝", hid);
+    it.数量 = num(it.数量) - 1;
+    b.状态 = 1;
+    b.宝宝id = num(hid);
+    b.开始时间 = now();
+    b.结束时间 = now() + num(def && def["孵化角色所需时间"], 300);
+    b.锁定 = false;
+    b.魔女数据 = makeHero(hid);
+    b.帐号经验 = String((def && def["孵化获得账号经验"]) || 1);
+    r.扣减.push({ 类型: "宝宝", id: hid, 数量: 1 });
   };
   H["Kindergarten.useSpeedItem"] = function (d, r) {
-    var it = bagItem("16");
-    if (!it || num(it.数量) < num(d.count, 1)) { r.code = 40006; r.msg = "非法使用道具"; return; }
-    var beds = dictField("beds", {});
-    var b = beds[String(d.bed_pos || 1)];
-    if (!b) { r.code = 40006; r.msg = "非法使用道具"; return; }
-    if (!payCost(r, "消耗品", 16, num(d.count, 1))) return;
-    b.加速 = num(b.加速) + num(d.count, 1);
+    var c = num(d.count, 1), b = bedOf(d.bed_pos || 1);
+    if (!b || num(b.状态) !== 1) { r.code = 40006; r.msg = "非法使用道具"; return; }
+    if (!payCost(r, "消耗品", 16, c)) return;
+    b.结束时间 = Math.max(now(), num(b.结束时间) - c * 1800);
   };
-  H["Kindergarten.baobaoGrowup"] = H["Kindergarten.sell"] = function (d, r) {};
+  // 孵化完成：把宝宝转为 gdata.英雄 实例，客户端 UIReward 读取 奖励[类型=="英雄"]
+  H["Kindergarten.baobaoGrowup"] = function (d, r) {
+    var list = d.bed_pos_list || [];
+    for (var i = 0; i < list.length; i++) {
+      var b = bedOf(list[i]);
+      if (!b || num(b.状态) !== 1 || num(b.结束时间, 1) - now() > 0) continue;
+      var hid = String(b.宝宝id || (b.魔女数据 && b.魔女数据.英雄id) || "");
+      if (!hid) continue;
+      var h = makeHero(hid), exists = false;
+      for (var j = 0; j < S.gdata.英雄.length; j++)
+        if (String(S.gdata.英雄[j].英雄id) === hid) { exists = true; break; }
+      if (!exists) S.gdata.英雄.push(h);
+      if (S.gdata.已拥有英雄.indexOf(hid) < 0) S.gdata.已拥有英雄.push(hid);
+      r.奖励.push({ 类型: "英雄", id: hid, 名称: h.名称, 数量: 1 });
+      var exp = num(b.帐号经验, 1);
+      if (exp > 0) { addExp(exp); r.奖励.push({ 类型: "经验", id: "1", 名称: "经验", 数量: exp }); }
+      b.状态 = 0;
+      delete b.宝宝id; delete b.魔女数据; delete b.结束时间; delete b.开始时间; delete b.帐号经验;
+    }
+  };
+  H["Kindergarten.sell"] = function (d, r) {
+    var list = d.bed_pos_list || [];
+    for (var i = 0; i < list.length; i++) {
+      var b = bedOf(list[i]);
+      if (!b || num(b.状态) !== 1) continue;
+      var hid = String(b.宝宝id || "");
+      var def = row("data_物品_宝宝", hid);
+      if (def) r.奖励.push({ 类型: "货币", id: "3", 名称: "金币", 数量: num(def.售出价格) * 10 });
+      b.状态 = 0;
+      delete b.宝宝id; delete b.魔女数据; delete b.结束时间; delete b.开始时间; delete b.帐号经验;
+    }
+  };
 
   // --- Mail（6 项）---
   H["Mail.list"] = function (d, r) { r.mail_list = listField("mail", []); };
@@ -1060,24 +1230,50 @@
   };
 
   // --- Shop ---
+  function isCoinShop(d) {
+    var t = String(d && d.type);
+    return t === "1" || t === "金币" || t === "coin";
+  }
+  function ensureShopLists(g) {
+    if (!g) return;
+    function build(table, bought) {
+      var out = [], src = rows(table);
+      for (var i = 0; i < src.length; i++) {
+        var it = clone(src[i]);
+        var lim = Math.max(0, num(it.限购次数) - num(bought && bought[String(it.id)]));
+        it.限购次数 = lim;
+        it.可购买 = lim;
+        it.折扣 = it.限时折扣 ? 1 : 0;
+        out.push(it);
+      }
+      return out;
+    }
+    g.金币商店 = build("data_商店_金币", X.shop_bought_coin);
+    g.虹石商店 = build("data_商店_虹石", X.shop_bought_gem);
+  }
   H["Shop.getItems"] = function (d, r) {
-    var t = String(d.type) === "1" ? "data_商店_金币" : "data_商店_虹石";
-    r.list = clone(rows(t));
-    X["shop_" + d.type] = X["shop_" + d.type] || {};
+    r.list = clone(isCoinShop(d) ? S.gdata.金币商店 : S.gdata.虹石商店);
   };
   H["Shop.refresh"] = function (d, r) {
-    var t = String(d.type) === "1" ? "data_商店_金币" : "data_商店_虹石";
     if (!payCost(r, "货币", 4, 50)) { r.code = 40004; r.msg = "道具数量不足"; return; }
-    r.list = clone(rows(t));
+    X.shop_bought_coin = {};
+    X.shop_bought_gem = {};
+    ensureShopLists(S.gdata);
+    r.list = clone(isCoinShop(d) ? S.gdata.金币商店 : S.gdata.虹石商店);
     // 剩余刷新时间在原服成功响应中给出，由 applyExtra 补齐
   };
   H["Shop.buy"] = H["Shop.buyItem"] = function (d, r) {
-    var t = String(d.type) === "1" ? "data_商店_金币" : "data_商店_虹石";
-    var it = row(t, d.id);
+    var coin = isCoinShop(d);
+    var table = coin ? "data_商店_金币" : "data_商店_虹石";
+    var it = row(table, d.id);
     if (d.action === "buyItem" && !it) { r.code = -1; r.msg = "找不到商品项"; return; }
     if (!it) { r.code = -1; r.msg = "没有购买次数了"; return; }
+    var bought = coin ? (X.shop_bought_coin = X.shop_bought_coin || {}) : (X.shop_bought_gem = X.shop_bought_gem || {});
+    if (num(it.限购次数) - num(bought[String(it.id)]) < 1) { r.code = -1; r.msg = "没有购买次数了"; return; }
     var price = String(it.限时折扣 || it.原价 || "").split(",");
-    if (!payCost(r, "货币", price[1] || (String(d.type) === "1" ? 3 : 4), num(price[2]))) return;
+    if (!payCost(r, "货币", price[1] || (coin ? 3 : 4), num(price[2]))) return;
+    bought[String(it.id)] = num(bought[String(it.id)]) + Math.max(1, num(d.count, 1));
+    ensureShopLists(S.gdata);
     addRewardString(it.物品id);
     r.奖励 = parseReward(it.物品id);
   };
@@ -1156,6 +1352,12 @@
     }
     if (server === "Game" && action === "coinDraw") { var r1 = gacha(data.times, "coin"); for (var k in r1) resp[k] = r1[k]; return resp; }
     if (server === "Game" && action === "diamondDraw") { var r2 = gacha(data.times, "diamond"); for (var k2 in r2) resp[k2] = r2[k2]; return resp; }
+    // 招募令（单抽券）UP 池单抽：客户端 bindMessage("Game","getUpHero") 读取 t.奖励 中的「宝宝」头像
+    if (server === "Game" && action === "getUpHero") {
+      var r3 = gacha(1, "ticket", "up");
+      for (var k3 in r3) resp[k3] = r3[k3];
+      return resp;
+    }
     if (server === "Game" && action === "addCount") {
       var ckey = String(data.key || "");
       if (ckey) {
@@ -1278,6 +1480,7 @@
     normalizeHeroes(S.gdata);
     topUpCurrencies(S.gdata);
     ensureTestItems(S.gdata);
+    ensureShopLists(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
     topUpCurrencies(S.gdata);
@@ -1366,18 +1569,39 @@
     if (data === undefined) data = {};
     if (this.is_debug) console.log("[offline-server] req " + server + "." + action);
     var self = this;
+    _pending++;
     setTimeout(function () {
-      var encoded;
+      var resp, encoded;
       try {
-        var resp = handle(server, action, data);
-        if (resp.code === 0) saveState();
-        encoded = encodeResponse(resp);
+        resp = handle(server, action, data);
         if (self.delay) self.delay_posted[server + "." + action] = false;
       } catch (e) {
         console.error("[offline-server] " + server + "." + action + " " + (e && e.stack ? e.stack : String(e)));
-        encoded = encodeResponse({ code: -1, server: server, action: action, msg: String(e), st: now() });
+        resp = { code: -1, server: server, action: action, msg: String(e), st: now() };
       }
+      // 无论成功或条件码，只要状态发生变化就立即落盘（不再只在 code===0 时保存）
+      saveState();
+      encoded = encodeResponse(resp);
+      _pending--;
       cc.director.emit("wsMessage", encoded);
+      // 招募令奖励头像依赖抽卡视频完成事件；部分环境 VideoPlayer 不回调 completed，
+      // 兜底直接展示奖励列表，确保点击后必定出头像
+      if (server === "Game" && action === "getUpHero") {
+        setTimeout(function () {
+          try {
+            if (typeof xfx === "undefined" || !xfx.data || !xfx.data.diamondRewardList || !xfx.data.diamondRewardList.length) return;
+            var rw = xfx.UI && xfx.UI.UIReward;
+            var rwView = rw && rw.getView ? rw.getView() : null;
+            if (rwView && rwView.visible) return;
+            var vui = xfx.UI && xfx.UI["UI视频界面"];
+            var vview = vui && vui.getView ? vui.getView() : null;
+            if (vview && vview.visible) vui.close();
+            var vp = cc.find && cc.find("Canvas/videoplayer");
+            if (vp) vp.active = false;
+            xfx.Main.showReward(xfx.data.diamondRewardList);
+          } catch (e) { console.error("[offline-gacha] reward fallback " + e); }
+        }, 3500);
+      }
     }, 0);
   };
   OfflineSocket.prototype.send = function (msg, cb) { if (cb) cb(); };
@@ -1420,33 +1644,29 @@
       wrapped.__offlineWrapped = true;
       xfx.init = wrapped;
     }
-    installLaitaIcon();
+    installLaitaAssets();
     console.log("[offline-server] installed, sysdata tables=" + (SYSDATA ? Object.keys(SYSDATA).length : 0)
       + ", getPF=" + (xfx.GSys && xfx.GSys.getPF ? xfx.GSys.getPF() : "missing")
       + ", getChannel=" + (xfx.GSys && xfx.GSys.getChannel ? xfx.GSys.getChannel() : "missing"));
     return true;
   }
-  // 原版 1.2.723 的 FairyGUI「魔女资源」包只内置 1~14 号角色图像；15 号「莱塔」在
-  // data_角色 有配置且有 video/15莱塔毒箭蛙视频，但原版未制作任何 FairyGUI 图标。
-  // 单机版用原版视频帧裁制的补充图标动态注入，避免角色卡片空占位。
+  // 原版 1.2.723 中 15 号「莱塔」只有 data_角色 / data_物品_宝宝 配置与两条视频，
+  // 缺少 FairyGUI「魔女资源」11 个图元、3 组 spine（人设/Q版/宝宝）以及 Hero15 战斗类。
+  // 单机版按完整角色资源位清单补齐：图标 11 槽 + 立绘 spine + 客户端映射 + Hero15。
   var _laitaHooked = false;
-  function installLaitaIcon() {
+  function installLaitaAssets() {
     if (_laitaHooked) return true;
     if (typeof fgui === "undefined" || !fgui.UIPackage || typeof cc === "undefined" || !cc.SpriteFrame) return false;
     _laitaHooked = true;
-    var sf = null;
+    var iconFrame = null, iconWaiters = [];
+    var portraitTex = null, portraitWaiters = [];
     var injected = [];
-    function makeFrame() {
-      if (sf) return sf;
-      // 通过 Cocos loader 从 APK assets 读取（JSB 的 Image 不支持 data:image/base64，
-      // cc.url.raw 在 2.4 已废弃返回空串），按候选路径逐个尝试
-      var paths = [
-        "assets/resources/laita_icon.png",
-        "assets/assets/resources/laita_icon.png",
-        "resources/laita_icon.png"
-      ];
+
+    // Cocos 2.4 JSB 可用 cc.loader.load(path, cb) 读取 APK assets/resources 下的原生 PNG
+    function loadTexture(path, cb) {
+      var paths = [path, "assets/assets/" + path, path.replace(/^assets\//, "")];
       function tryLoad(i) {
-        if (i >= paths.length || sf) return;
+        if (i >= paths.length) { cb(null); return; }
         try {
           cc.loader.load(paths[i], function (err, asset) {
             if (!err && asset) {
@@ -1457,19 +1677,67 @@
                   tex.initWithElement(asset);
                   tex.handleLoadedTexture();
                 }
-                sf = new cc.SpriteFrame(tex);
-                if (cc.Size) sf._contentSize = new cc.Size(160, 200);
-                refreshLaitaItems();
-              } catch (e2) { console.error("[offline-laita] make SpriteFrame " + e2); }
+                cb(tex);
+              } catch (e2) { cb(null); }
             } else tryLoad(i + 1);
           });
         } catch (e) { tryLoad(i + 1); }
       }
       tryLoad(0);
-      return null;
     }
-    function refreshLaitaItems() {
-      for (var i = 0; i < injected.length; i++) injected[i].asset = makeFrame();
+    function ensureIconFrame(cb) {
+      if (iconFrame) { cb(iconFrame); return; }
+      iconWaiters.push(cb);
+      if (iconWaiters.length > 1) return;
+      loadTexture("assets/resources/laita_icon.png", function (tex) {
+        if (tex) {
+          iconFrame = new cc.SpriteFrame(tex);
+          if (cc.Size) iconFrame._contentSize = new cc.Size(160, 200);
+          for (var i = 0; i < injected.length; i++) injected[i].asset = iconFrame;
+        }
+        var list = iconWaiters.slice(); iconWaiters = [];
+        for (var j = 0; j < list.length; j++) list[j](iconFrame);
+      });
+    }
+    function ensurePortrait(cb) {
+      if (portraitTex) { cb(portraitTex); return; }
+      portraitWaiters.push(cb);
+      if (portraitWaiters.length > 1) return;
+      loadTexture("assets/resources/laita_portrait.png", function (tex) {
+        portraitTex = tex;
+        var list = portraitWaiters.slice(); portraitWaiters = [];
+        for (var i = 0; i < list.length; i++) list[i](portraitTex);
+      });
+    }
+    // 用单纹理 Region 附件构造最小可运行 sp.SkeletonData，让原版 loadSpine 流程无需改动即可显示立绘
+    function makeLaitaSkeletonData(tex) {
+      // Cocos 2.4 JSB 的 CCClass 直接 new 会触发 this.__initProps__ is not a function，
+      // 用 Object.create 绕过构造器，仅初始化 SkeletonData 需要的字段
+      // Cocos 2.4 JSB 的 CCClass 构造/ reset 会调用 native __initProps__，
+      // Object.create 出来的实例没有该绑定；直接初始化 getRuntimeData 需要的纯 JS 字段。
+      var sd = Object.create(sp.SkeletonData.prototype);
+      sd._skeletonCache = null;
+      sd._atlasCache = null;
+      sd._uuid = "offline_laita_person";
+      sd.name = "015jianduw_person";
+      sd.scale = 1;
+      var W = 600, H = 900;
+      var json = {
+        skeleton: { hash: "offline_laita", spine: "3.8.99", x: -W / 2, y: -H / 2, width: W, height: H, images: "./" },
+        bones: [{ name: "root" }],
+        slots: [{ name: "portrait", bone: "root", attachment: "laita" }],
+        skins: { default: { portrait: { laita: { type: "region", x: 0, y: 0, width: W, height: H } } } },
+        animations: {}
+      };
+      var anims = ["dujiaoshou_xiangqing", "015jianduw_quanlihui", "015jianduw_q", "待机", "走", "跑步"];
+      for (var i = 0; i < anims.length; i++)
+        json.animations[anims[i]] = { slots: { portrait: { attachment: [{ time: 0, name: "laita" }] } } };
+      sd._skeletonJson = json;
+      sd._atlasText = "laita.png\nsize: " + W + "x" + H + "\nformat: RGBA8888\nfilter: Linear,Linear\nrepeat: none\nlaita\n"
+        + "  rotate: false\n  xy: 0, 0\n  size: " + W + ", " + H + "\n  orig: " + W + ", " + H + "\n  offset: 0, 0\n  index: -1\n";
+      sd.textureNames = ["laita.png"];
+      sd.textures = [tex];
+      return sd;
     }
     function injectItem(pkg, name) {
       if (pkg._itemsByName[name]) return pkg._itemsByName[name];
@@ -1481,12 +1749,14 @@
       it.objectType = fgui.ObjectType.Image;
       it.width = 160; it.height = 200;
       it.decoded = true;
-      it.asset = makeFrame();
+      it.asset = iconFrame;
       pkg._itemsByName[name] = it;
       pkg._itemsById[id] = it;
       injected.push(it);
+      ensureIconFrame(function (sf) { if (sf) it.asset = sf; });
       return it;
     }
+    // 1) FairyGUI 11 个图元槽（1~14 号角色每人均有：魔女图标、外出中、宝宝头像框、碎片、排队框、必杀技、必杀技激活、奇遇按钮、相册、Q版人物、校园移动）
     var origGetItemURL = fgui.UIPackage.getItemURL;
     fgui.UIPackage.getItemURL = function (pkgName, itemName) {
       if (typeof itemName === "string" && itemName.indexOf("15莱塔箭毒蛙") === 0) {
@@ -1495,13 +1765,89 @@
       }
       return origGetItemURL.call(this, pkgName, itemName);
     };
-    makeFrame(); // 启动即预加载，确保进入角色列表前 SpriteFrame 已就绪
-    console.log("[offline-laita] icon hook installed");
+    ensureIconFrame(null); // 启动即预加载
+    ensurePortrait(function () {});
+    console.log("[offline-laita] 11 icon slots hook installed");
+    // 2) cc.resources.load 拦截 3 组 spine（人设/Q版/宝宝），返回合成 SkeletonData
+    var _spineHookDone = false;
+    function installSpineHook() {
+      if (_spineHookDone) return true;
+      if (typeof cc.resources === "undefined" || !cc.resources.load
+          || typeof sp === "undefined" || !sp.SkeletonData) return false;
+      _spineHookDone = true;
+      var origResLoad = cc.resources.load;
+      var wrapped = function (path, type, cb) {
+        // Cocos 2.4 支持 load(path, cb) 与 load(path, type, cb)；
+        // sp.SkeletonData 本身是 CCClass 函数，不能仅凭 typeof 判定为回调
+        var callback = typeof cb === "function" ? cb : (typeof type === "function" ? type : null);
+        var expected = (typeof type === "function" && typeof cb === "function") ? type : null;
+        if (typeof path === "string" && path.indexOf("015jianduw") >= 0
+            && (!expected || expected === sp.SkeletonData)) {
+          ensurePortrait(function (tex) {
+            try {
+              if (tex && callback) callback(null, makeLaitaSkeletonData(tex));
+              else if (callback) callback(new Error("laita portrait not loaded"));
+            } catch (e) {
+              console.error("[offline-laita] portrait callback failed: " + (e && e.stack ? e.stack : String(e)));
+            }
+          });
+          return;
+        }
+        return origResLoad.apply(this, arguments);
+      };
+      wrapped.__offlineLaita = true;
+      cc.resources.load = wrapped;
+      console.log("[offline-laita] portrait spine hook installed");
+      return true;
+    }
+    setInterval(installSpineHook, 100);
+    return true;
+  }
+  // 3) 客户端硬编码角色名映射与 Hero15 战斗类
+  function installLaitaCharacterSlots() {
+    if (typeof xfx === "undefined" || !xfx.Main) return false;
+    var M = xfx.Main;
+    if (!M.__offlineLaitaSlots) {
+      M.__offlineLaitaSlots = true;
+      function wrap(name, mapping) {
+        var orig = M[name];
+        M[name] = function (e) {
+          if (e === "莱塔箭毒蛙") return mapping;
+          return orig ? orig.call(this, e) : "";
+        };
+      }
+      wrap("nameChange", "015jianduw_person");
+      wrap("QNameChange", "015jianduw_q");
+      wrap("actionNameChange", "015jianduw");
+      wrap("newHero", "015jianduw_q");
+      console.log("[offline-laita] nameChange/QNameChange/actionNameChange/newHero patched");
+    }
+    if (xfx.classStorage && xfx.classStorage.Hero14 && !xfx.classStorage.Hero15) {
+      var Base = xfx.classStorage.Hero14;
+      function Hero15(id) { Base.call(this, id); }
+      Hero15.prototype = Object.create(Base.prototype);
+      Hero15.prototype.constructor = Hero15;
+      Hero15.prototype.skillAttack = function () {}; // 不借用 14 号菲儿专属必杀视频/配音
+      xfx.addClassLoader("Hero15", Hero15);
+      console.log("[offline-laita] Hero15 battle class registered");
+    }
+    return true;
+  }
+  function installSaveHooks() {
+    if (typeof cc === "undefined" || !cc.game || cc.game.__offlineSaveHooked) return false;
+    cc.game.__offlineSaveHooked = true;
+    if (cc.game.on && cc.game.EVENT_HIDE)
+      cc.game.on(cc.game.EVENT_HIDE, function () { syncFromClientAndSave(); saveState(); });
+    if (typeof window !== "undefined" && window.addEventListener)
+      window.addEventListener("beforeunload", function () { syncFromClientAndSave(); saveState(); });
     return true;
   }
   if (!install()) {
     var _t = setInterval(function () { if (install()) clearInterval(_t); }, 10);
   }
+  setInterval(installLaitaCharacterSlots, 300);
+  setInterval(installSaveHooks, 200);
+  setInterval(syncFromClientAndSave, 2000);
   // 「跳过引导」在战斗教学节点会残留黑屏遮罩，单机版直接干净收尾并标记新手完成
   var _skipWrappedEmit = null;
   function ensureSkipWrapper() {
@@ -1563,5 +1909,5 @@
       + "/" + (bhCtrl ? bhCtrl.selectedIndex : "none");
     if (line !== _lastDiag) { _lastDiag = line; console.log("[offline-diag] " + line); }
   }, 5000);
-  window.OFFLINE_GAME_SERVER = { socket: OfflineSocket, handle: handle, state: S };
+  window.OFFLINE_GAME_SERVER = { socket: OfflineSocket, handle: handle, state: S, save: saveState, sync: syncFromClientAndSave };
 })();

@@ -115,9 +115,10 @@ def main():
         samples_txt = open(SAMPLES, "r", encoding="utf-8").read()
         catalog_txt = open(CATALOG, "r", encoding="utf-8").read()
         patch_txt = open(PATCH, "r", encoding="utf-8").read()
-        # 15 号莱塔在原版 FairyGUI 魔女资源包中无头像/立绘（原版缺素材），
-        # 单机版用原版自带 video/15莱塔毒箭蛙视频 帧裁制的补充图标随包提供
+        # 15 号莱塔在原版 FairyGUI 魔女资源包与 spine/人设 中均无图像（原版缺素材），
+        # 单机版用原版自带 video/15莱塔毒箭蛙视频 帧裁制的补充图标与立绘随包提供
         laita_icon = os.path.join(ROOT, "game", "patch", "laita-icon.png")
+        laita_portrait = os.path.join(ROOT, "game", "patch", "laita-portrait.png")
         bootstrap = (
             "window.OFFLINE_SYSDATA=" + sys_txt + ";\n"
             "window.OFFLINE_INITIAL_STATE=" + init_txt + ";\n"
@@ -150,9 +151,12 @@ def main():
                 zi.external_attr = info.external_attr
                 zi.create_system = info.create_system
                 zout.writestr(zi, data)
-            # 15 号莱塔补充图标（原版 FairyGUI 包缺素材），以原生资源文件随包提供，供 cc.loader.load 读取
+            # 15 号莱塔补充图标与立绘（原版 FairyGUI 包与 spine 均缺素材），
+            # 以原生资源文件随包提供，供 cc.loader.load 读取后合成 SpriteFrame / sp.SkeletonData
             if os.path.exists(laita_icon):
                 zout.write(laita_icon, "assets/assets/resources/laita_icon.png", compress_type=zipfile.ZIP_STORED)
+            if os.path.exists(laita_portrait):
+                zout.write(laita_portrait, "assets/assets/resources/laita_portrait.png", compress_type=zipfile.ZIP_STORED)
     print("orig_jsc", len(raw), "orig_js", len(orig_js), "patched_js", len(patched_js), "new_jsc", len(new_jsc))
     print("written", OUT_APK, os.path.getsize(OUT_APK))
 
