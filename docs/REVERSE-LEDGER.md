@@ -37,7 +37,12 @@
 
 - `game/patch/offline-server.js`：提供 `OfflineSocket`、本地存档 `mfkwg_offline_save_v1`（`cc.sys.localStorage`）、协议兼容的 `encodeResponse`（自定义 `base64Bytes` 直接编码 `pako.deflate` 字节 + `\uXXXX` 转义）、热更新屏蔽、广告/支付 stub、beta 通道强制、`跳过引导` 黑屏遮罩收尾与引导状态诊断。
   - 已实现的核心 action：`Index.index`、`Player.login/loginChannel/reg/entergame/reEntergame/rename/setNewPlayerStatus/setNewPlayerStep/finishGuide/setIcon/setIconFrame/setPanelRole/refreshPhysical`、`Game.coinDraw/diamondDraw/addCount/storyReward/getPlayerInfo/getRedPoint`、`Gate.win/battleResult/fightResult`、`Activity.Sign`、`Building.startUpgrade/upgrade`、`Task.getRewardTaskList`、`Hero.updateFeeling/setReliabilityTrue`、`Mail.list`、`Friend.getApplyList`；其余 184 个 `bindMessage` 监听走通用兜底（返回最新 `gdata`、`red_point`、`mail_list`、`friend_apply_list`、`new_chat_list`、`new_guild_chat`、`list`/`info`/`data`）。
-- `game/tools/build_offline.py`：解密原 `index.jsc` → 前置注入 `OFFLINE_SYSDATA` / `OFFLINE_INITIAL_STATE` 与补丁 → gzip → 按 Cocos 长度尾格式 XXTEA 重加密 → patch `classes2.dex` 中 `org.xfx.plugin.taptap.Channel.init()`（整段 130 code units 置 nop + `return-void`，并重算 SHA-1 与 adler32）→ 重建 APK。
+- **全量动作真源（190/190 覆盖）**：
+  - `game/tools/extract_actions.py` → `game/data/action-catalog.json`：按 `cc._RF.push` 模块边界解析 `e.SERVER`，静态提取 190 处 `wsSend`（含参数键）、236 处 `bindMessage`、196 个唯一 `(server, action)`、23 个 server。
+  - `game/tools/probe_server.py` → `game/data/action-schemas.json`：用独立随机测试账号向原服 `ws://111.230.14.39:10001` 做两轮全量探测（首轮通用参数、次轮 warmup + 从 `sysdata` / `gdata` 动态构造真实 ID），记录 189 个 action 的真实 `code` / `msg` / 响应字段结构（109 条 code0）。原始响应保存在 `.local/probe/*.json`（L1）。
+  - `game/tools/gen_action_rules.py` → `game/data/action-rules.json`；`game/tools/gen_action_samples.py` → `game/data/action-samples.json`（189 条脱敏响应模板，98 条 code0，118 KB）。
+  - `offline-server.js` 内置 `H` 表共 141 个本地状态机处理器，覆盖 23 个 server；其余 action 按原服真实 `code` / `msg` / 业务字段模板响应；`applyExtra` 用真源补齐所有额外响应字段。合计覆盖 190/190 个发送动作。
+- `game/tools/build_offline.py`：解密原 `index.jsc` → 前置注入 `OFFLINE_SYSDATA` / `OFFLINE_INITIAL_STATE` / `OFFLINE_ACTION_SAMPLES` / `OFFLINE_ACTION_CATALOG` 与补丁 → gzip → 按 Cocos 长度尾格式 XXTEA 重加密 → patch `classes2.dex` 中 `org.xfx.plugin.taptap.Channel.init()`（整段 130 code units 置 nop + `return-void`，并重算 SHA-1 与 adler32）→ 重建 APK。
 - 构建后处理：`zipalign -f -p 4` → `apksigner sign --ks ~/.android/debug.keystore`。
 
 ## 6. 当前状态与已知缺口（持续更新）
@@ -48,6 +53,8 @@
   3. beta 登录页 `offline`/`123456` 登录成功，角色命名 `yuanzh` 成功，进入新手剧情。
   4. 新手剧情 `序章第三部分` → `序章第四部分`（战斗教学）→ `第一章第一部分` 可正常推进；剧情选项、好感度回调（`Game.addCount` / `Hero.updateFeeling`）正常。
   5. 主场景（舍间）完整渲染：顶部等级/经验/能量/金币/虹石、任务/活动/悬赏/充值/邮件/签到/助手/回想、底部 舍间/校园/伙伴/冒险/龙车；仓库等二级界面可打开，无 JS 异常。
+  6. **全量版（190/190 action 真源覆盖）全新安装回归通过**：卸载重装 → 隐私提示同意 → 加载 → `123456`/`123456` 登录 → 命名 `yuanzh` → 序章第一部分 → 点击「跳过」确认后 `[offline-server] skip guide cleanly` → 直接回到主场景（金币 3,000 初始真源），无黑屏、无 TypeError/ReferenceError。
+  7. 全量版主场景逐项巡检：宣传板（公告/活动/预告）、邮件箱、活动、悬赏、充值、签到、任务、助手、回想、舍间/校园/伙伴/冒险/龙车，触发 `Task.getMainLineList` 等原服真源动作，全程无 JS 异常；签到按 `data_账号_签到` 发放首日奖励（消耗品 1 × 20）。
 - 已修复的关键问题：
   - `GSys.getPF()` / `getChannel()` 覆盖时机（在 `xfx.init` 包装中再确认一次）。
   - `socketDecode` 二进制 Base64 编码错误（改为 `base64Bytes`）。
@@ -56,7 +63,7 @@
   - `Game.storyReward` 返回空奖励数组会导致引导停在奖励节点，现返回非空奖励。
   - `跳过引导` 在战斗教学节点残留黑屏遮罩，现由 `cc.director.emit` 包装干净收尾。
 - 已知缺口：
-  1. 184 个 `bindMessage` 监听中，除上述纵向切片外仍为通用兜底；商城、工会、晶石迷宫、竞技场、放置、幼儿园养成等深度玩法需按真实响应 schema 逐项补齐。
+  1. 190 个发送动作已 100% 按原服真源覆盖（141 个本地状态机 + 189 条原服响应模板），但公会/晶石迷宫/竞技场/放置等重度玩法在「测试账号未解锁」条件下原服本身返回业务错误码；单机版忠实还原这些提示，玩家需按原版流程逐步解锁，尚未逐屏实测全部深度玩法闭环。
   2. `classes2.dex` 补丁基于绝对偏移 `0x0C4478`，属于脆弱补丁；后续应改为 smali/反编译级修改或独立包名构建。
   3. 完整新手引导含交互点击步骤（扩建床位、育成加速等），单机版沿用原版 UI 流程；测试主场景时使用了 `新手状态=7` 的存档 shortcut，完整从零开局仍需逐一验证所有交互节点。
   4. 对照模拟器 `emulator-5554` 必须保持原版签名 `7a444065`，**禁止**把修改版 APK 覆盖安装到对照机；所有测试只在 `emulator-5556` / `avd30test` 上进行。

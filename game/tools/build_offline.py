@@ -19,6 +19,8 @@ SRC_APK = os.path.join(ROOT, "魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk")
 OUT_APK = os.path.join(ROOT, ".local", "build", "mfkwg-offline-unsigned.apk")
 SYSDATA = os.path.join(ROOT, "game", "data", "sysdata.json")
 INITIAL = os.path.join(ROOT, "game", "data", "initial-state.json")
+SAMPLES = os.path.join(ROOT, "game", "data", "action-samples.json")
+CATALOG = os.path.join(ROOT, "game", "data", "action-catalog.json")
 PATCH = os.path.join(ROOT, "game", "patch", "offline-server.js")
 
 
@@ -102,10 +104,14 @@ def main():
 
         sys_txt = open(SYSDATA, "r", encoding="utf-8").read()
         init_txt = open(INITIAL, "r", encoding="utf-8").read()
+        samples_txt = open(SAMPLES, "r", encoding="utf-8").read()
+        catalog_txt = open(CATALOG, "r", encoding="utf-8").read()
         patch_txt = open(PATCH, "r", encoding="utf-8").read()
         bootstrap = (
             "window.OFFLINE_SYSDATA=" + sys_txt + ";\n"
             "window.OFFLINE_INITIAL_STATE=" + init_txt + ";\n"
+            "window.OFFLINE_ACTION_SAMPLES=" + samples_txt + ";\n"
+            "window.OFFLINE_ACTION_CATALOG=" + catalog_txt + ";\n"
             + patch_txt + "\n"
         )
         patched_js = bootstrap.encode("utf-8") + b"\n" + orig_js

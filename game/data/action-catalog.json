@@ -1,0 +1,3161 @@
+{
+ "source": ".local/decompile/js/assets/assets/main/index.js",
+ "wsSend_calls": 190,
+ "bindMessage_calls": 236,
+ "unique_pairs": 196,
+ "servers": [
+  "Activity",
+  "Bag",
+  "Building",
+  "Chat",
+  "Equip",
+  "Friend",
+  "Game",
+  "Gate",
+  "Guild",
+  "Hero",
+  "Idle",
+  "Index",
+  "Item",
+  "Kindergarten",
+  "Mail",
+  "Maze",
+  "Patrol",
+  "PayShop",
+  "Player",
+  "Pvp",
+  "Shop",
+  "Task",
+  "Team"
+ ],
+ "actions": [
+  {
+   "server": "Activity",
+   "action": "RewardMouthCard",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CActivity"
+   ],
+   "lines": [
+    "B79542",
+    "S3267"
+   ]
+  },
+  {
+   "server": "Activity",
+   "action": "Sign",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CActivity"
+   ],
+   "lines": [
+    "B79521",
+    "S3264"
+   ]
+  },
+  {
+   "server": "Activity",
+   "action": "getTodayStar",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CActivity"
+   ],
+   "lines": [
+    "B55284",
+    "S3270"
+   ]
+  },
+  {
+   "server": "Activity",
+   "action": "rewardTodayStar",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "id"
+   ],
+   "modules": [
+    "CActivity"
+   ],
+   "lines": [
+    "B55313",
+    "S3273"
+   ]
+  },
+  {
+   "server": "Bag",
+   "action": "expand",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "type"
+   ],
+   "modules": [
+    "CBag"
+   ],
+   "lines": [
+    "B58461",
+    "S3316"
+   ]
+  },
+  {
+   "server": "Building",
+   "action": "Idle",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "hero1",
+    "hero2",
+    "hero3"
+   ],
+   "modules": [
+    "CBuilding"
+   ],
+   "lines": [
+    "S3347"
+   ]
+  },
+  {
+   "server": "Building",
+   "action": "startUpgrade",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CBuilding"
+   ],
+   "lines": [
+    "B77538",
+    "S3342"
+   ]
+  },
+  {
+   "server": "Building",
+   "action": "update",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CBuilding"
+   ],
+   "lines": [
+    "B76752",
+    "B77528",
+    "S3339"
+   ]
+  },
+  {
+   "server": "Chat",
+   "action": "GetList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CChat"
+   ],
+   "lines": [
+    "B57118",
+    "S3392"
+   ]
+  },
+  {
+   "server": "Chat",
+   "action": "GetListGuild",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CChat"
+   ],
+   "lines": [
+    "B57126",
+    "S3402"
+   ]
+  },
+  {
+   "server": "Chat",
+   "action": "Send",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "content",
+    "friend_id"
+   ],
+   "modules": [
+    "CChat"
+   ],
+   "lines": [
+    "B57101",
+    "S3386"
+   ]
+  },
+  {
+   "server": "Chat",
+   "action": "SendGuild",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "content"
+   ],
+   "modules": [
+    "CChat"
+   ],
+   "lines": [
+    "B57104",
+    "S3397"
+   ]
+  },
+  {
+   "server": "Equip",
+   "action": "Intensify",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "hero_id",
+    "pos"
+   ],
+   "modules": [
+    "CEquip"
+   ],
+   "lines": [
+    "S3541"
+   ]
+  },
+  {
+   "server": "Equip",
+   "action": "intensify",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "hero_id",
+    "pos"
+   ],
+   "modules": [
+    "CEquip"
+   ],
+   "lines": [
+    "B80322",
+    "S3515"
+   ]
+  },
+  {
+   "server": "Equip",
+   "action": "oneKeyIntensify",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CEquip"
+   ],
+   "lines": [
+    "B80331",
+    "S3536"
+   ]
+  },
+  {
+   "server": "Equip",
+   "action": "upgradeRand",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "modules": [
+    "CEquip"
+   ],
+   "lines": [
+    "B80376",
+    "S3522"
+   ]
+  },
+  {
+   "server": "Equip",
+   "action": "upgradeRandByItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "modules": [
+    "CEquip"
+   ],
+   "lines": [
+    "B80387",
+    "S3529"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "agreeAllApply",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74590",
+    "S6459"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "agreeApply",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74587",
+    "S6465"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "delete",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B63087",
+    "B74699",
+    "S6480"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "getApplyList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74581",
+    "B75339",
+    "S6494"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "getFriendList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B57107",
+    "B74806",
+    "S6497"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "getLatelyList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B57145",
+    "B74816",
+    "S6462"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "rejectApply",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74605",
+    "S6475"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "requestApply",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B63073",
+    "B74602",
+    "B74694",
+    "S6470"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "search",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74593",
+    "S6449"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "sendPhy",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "friend_id"
+   ],
+   "modules": [
+    "CFriend"
+   ],
+   "lines": [
+    "B74691",
+    "B75336",
+    "S6454"
+   ]
+  },
+  {
+   "server": "Friend",
+   "action": "setViceChairman",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B63076"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "addCount",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "key"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "S6552"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "checkOnlineEvent",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B70975",
+    "S6570"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "clickPanelGirl",
+   "sent": true,
+   "listened": false,
+   "data_keys": [],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "S6557"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "coinDraw",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "times"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B58517",
+    "B58916",
+    "S6517"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "diamondDraw",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "times"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B58531",
+    "S6522"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "expandHeroSpace",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B81420",
+    "S6549"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "getPlayerInfo",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "opponent_id",
+    "team_no"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B84839",
+    "S6532"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "getRedPoint",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B66673",
+    "S6546"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "getUpHero",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B58561",
+    "S6543"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "giftReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "code"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B79444",
+    "S6527"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "marquee",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B66690"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "offLine",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B66693"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "offLineTips",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B66700"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "onlineEvent",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B77524",
+    "S6560"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "rewardOnlineEvent",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "id"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B66685",
+    "S6565"
+   ]
+  },
+  {
+   "server": "Game",
+   "action": "storyReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CGame"
+   ],
+   "lines": [
+    "B66679",
+    "S6538"
+   ]
+  },
+  {
+   "server": "Gate",
+   "action": "cleanout",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "gate_id"
+   ],
+   "modules": [
+    "CGate"
+   ],
+   "lines": [
+    "B73569",
+    "S6615"
+   ]
+  },
+  {
+   "server": "Gate",
+   "action": "enter",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "gate_id",
+    "gate_type"
+   ],
+   "modules": [
+    "CGate"
+   ],
+   "lines": [
+    "B61853",
+    "S6590"
+   ]
+  },
+  {
+   "server": "Gate",
+   "action": "lose",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "death",
+    "gate_id",
+    "survival"
+   ],
+   "modules": [
+    "CGate"
+   ],
+   "lines": [
+    "B59905",
+    "S6608"
+   ]
+  },
+  {
+   "server": "Gate",
+   "action": "win",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "death",
+    "gate_id",
+    "mvp",
+    "sec",
+    "star",
+    "survival",
+    "task",
+    "team_no"
+   ],
+   "modules": [
+    "CGate"
+   ],
+   "lines": [
+    "B59892",
+    "S6596"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "agree",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62887",
+    "S6779"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "apply",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62663",
+    "S6731"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "cancelViceChairman",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62897",
+    "S6757"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "create",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B57563",
+    "S6769"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "getApplyList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62881",
+    "S6774"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "getHistory",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "S6746"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "getInfo",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62644",
+    "B62866",
+    "S6736"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "getOut",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62873",
+    "B63080",
+    "S6763"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "list",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62743",
+    "S6723"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "listLog",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62857",
+    "S6741"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "quit",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62877",
+    "B63083",
+    "S6797"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "reject",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62902",
+    "S6785"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "rename",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "name"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B57571",
+    "S6791"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "search",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62747",
+    "S6726"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "setDeclaration",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "declaration",
+    "guild_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62849",
+    "S6800"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "setSetup",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "limit_level",
+    "validate"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B57576",
+    "S6806"
+   ]
+  },
+  {
+   "server": "Guild",
+   "action": "setViceChairman",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "modules": [
+    "CGuild"
+   ],
+   "lines": [
+    "B62892",
+    "S6751"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "giveGift",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "item_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80163",
+    "S7236"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "interconvert",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "dst_hero_id",
+    "src_hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80220",
+    "S7242"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "lock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80298",
+    "S7393"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "mix",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "hero_list"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80240",
+    "S7403"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyMix",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80252",
+    "S7471"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyRankUpgrade",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80363",
+    "S7466"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyUpLevel",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80147",
+    "S7456"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyUpgradeRank",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80350",
+    "S7461"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyUpgradeStar",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80284",
+    "S7481"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "oneKeyWearEquip",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80308",
+    "S7476"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "sell",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80227",
+    "S7486"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "sellBatch",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_list"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B81423",
+    "S7491"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "setReliabilityTrue",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80158",
+    "S7451"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "unlock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80303",
+    "S7398"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "updateFeeling",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "key",
+    "name",
+    "val"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "S7415"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "upgradeFeeling",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80152",
+    "S7446"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "upgradeRank",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80340",
+    "S7378"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "upgradeSkillLevel",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "type"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B64728",
+    "B80233",
+    "S7409"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "upgradeStar",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80270",
+    "S7262"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "useExpItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "hero_id",
+    "item_id"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80137",
+    "S7248"
+   ]
+  },
+  {
+   "server": "Hero",
+   "action": "wearEquip",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "modules": [
+    "CHero"
+   ],
+   "lines": [
+    "B80315",
+    "S7255"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "callback",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B77497",
+    "S7536"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "hotSpringAdvanced",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B63780",
+    "S7551"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "hotSpringAdvancedBreach",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B63772",
+    "S7546"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "hotSpringInvite",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B63787",
+    "S7556"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "hotSpringReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B63792",
+    "S7561"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "reward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B77551",
+    "S7541"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "start",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name",
+    "hero1",
+    "hero2",
+    "hero3"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B77473",
+    "S7528"
+   ]
+  },
+  {
+   "server": "Idle",
+   "action": "update",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name"
+   ],
+   "modules": [
+    "CIdle"
+   ],
+   "lines": [
+    "B77513",
+    "S7564"
+   ]
+  },
+  {
+   "server": "Index",
+   "action": "update",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CIndex"
+   ],
+   "lines": [
+    "B61536",
+    "B62382",
+    "B71648",
+    "S7587"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "mixEquip",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "item_id"
+   ],
+   "modules": [
+    "CItem"
+   ],
+   "lines": [
+    "B71073",
+    "S7614"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "mixHeroBaby",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "item_id"
+   ],
+   "modules": [
+    "CItem"
+   ],
+   "lines": [
+    "B71048",
+    "S7632"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "sell",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "item_id",
+    "item_type"
+   ],
+   "modules": [
+    "CItem"
+   ],
+   "lines": [
+    "B65012",
+    "B65038",
+    "S7607"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "sellItem",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B64723"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "useHeroItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "item_id",
+    "name"
+   ],
+   "modules": [
+    "CItem"
+   ],
+   "lines": [
+    "B79050",
+    "S7620"
+   ]
+  },
+  {
+   "server": "Item",
+   "action": "useItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "item_id"
+   ],
+   "modules": [
+    "CItem"
+   ],
+   "lines": [
+    "B58453",
+    "B59908",
+    "S7626"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "baobaoGrowup",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "bed_pos_list"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B61532",
+    "B62375",
+    "B65348",
+    "S7724"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "extend",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "item_type"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B59415",
+    "B65345",
+    "S7710"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "lock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "bed_pos"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B61549",
+    "B65365",
+    "S7729"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "sell",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "bed_pos_list"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B61539",
+    "B62379",
+    "B65375",
+    "S7745"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "train",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "baobao_id",
+    "bed_pos"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B65371",
+    "S7718"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "unlock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "bed_pos"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B61563",
+    "B65368",
+    "S7740"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "upgrade",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B65340",
+    "S7715"
+   ]
+  },
+  {
+   "server": "Kindergarten",
+   "action": "useSpeedItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "bed_pos",
+    "count"
+   ],
+   "modules": [
+    "CKindergarten"
+   ],
+   "lines": [
+    "B61543",
+    "B62386",
+    "B65379",
+    "S7734"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "delete",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "mail_ids"
+   ],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "B75063",
+    "S7787"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "list",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "B75051",
+    "B75297",
+    "S7792"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "lock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "mail_id"
+   ],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "B74927",
+    "S7777"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "read",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "mail_id"
+   ],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "S7767"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "reward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "mail_ids"
+   ],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "B74922",
+    "B75058",
+    "S7772"
+   ]
+  },
+  {
+   "server": "Mail",
+   "action": "unlock",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "mail_id"
+   ],
+   "modules": [
+    "CMail"
+   ],
+   "lines": [
+    "B74932",
+    "S7782"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "applyGuildSupport",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B57131",
+    "S7890"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "battleResult",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "enemy_data"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B59993",
+    "S7879"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "chooseRoute",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69591",
+    "S7844"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "collect",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "item_index"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B70916",
+    "S7833"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "getRank",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B70791",
+    "S7908"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "getinfo",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69525",
+    "S7818"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "helpGuildSupport",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "apply_id"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B57138",
+    "S7893"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "incrementLayer",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69535",
+    "S7849"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "reset",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69562",
+    "B70344",
+    "S7887"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "search",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69548",
+    "S7822"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "setTeam",
+   "sent": true,
+   "listened": false,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "S7872"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "soulShopBuy",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "id"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B85281",
+    "S7902"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "soulShopList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B85277",
+    "S7898"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "submitEvent",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69133",
+    "B69556",
+    "S7884"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "synthesis",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area",
+    "slots"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B70327",
+    "S7838"
+   ]
+  },
+  {
+   "server": "Maze",
+   "action": "useTorch",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count"
+   ],
+   "modules": [
+    "CMaze"
+   ],
+   "lines": [
+    "B69552",
+    "S7828"
+   ]
+  },
+  {
+   "server": "Patrol",
+   "action": "callback",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name"
+   ],
+   "modules": [
+    "CPatrol"
+   ],
+   "lines": [
+    "B71651",
+    "S7938"
+   ]
+  },
+  {
+   "server": "Patrol",
+   "action": "reward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name"
+   ],
+   "modules": [
+    "CPatrol"
+   ],
+   "lines": [
+    "B71662",
+    "S7943"
+   ]
+  },
+  {
+   "server": "Patrol",
+   "action": "start",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "area_name",
+    "hero1",
+    "hero2",
+    "hero3",
+    "team_no"
+   ],
+   "modules": [
+    "CPatrol"
+   ],
+   "lines": [
+    "B71640",
+    "S7929"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "Charge",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "charge_id"
+   ],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B66717",
+    "S7969"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "PayMouthCard",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B66747",
+    "S8003"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "checkPay",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B65227",
+    "B66753",
+    "B74396",
+    "B79527",
+    "S7974"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "getCharge",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B74375",
+    "S7984"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "getChargeGift",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B65209",
+    "B74383",
+    "B79530",
+    "S8000"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "getReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "id"
+   ],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B56713",
+    "S7992"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "listReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B56707",
+    "S7997"
+   ]
+  },
+  {
+   "server": "PayShop",
+   "action": "payGift",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "gift_id"
+   ],
+   "modules": [
+    "CPayShop"
+   ],
+   "lines": [
+    "B66737",
+    "S7987"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "addInviter",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "inviter_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B64354",
+    "S8044"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "clearAccount",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "account",
+    "server_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "S8108"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "clearPvpState",
+   "sent": true,
+   "listened": false,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "S8065"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "deleteInviter",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "inviter_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B64370",
+    "S8077"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "entergame",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "server_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66407",
+    "B66723",
+    "S8031"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "finishGuide",
+   "sent": true,
+   "listened": false,
+   "data_keys": [
+    "guide"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "S8125"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "getGlobalReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "key"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B75360",
+    "S8171"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "getInviteFriendsCount",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B76201",
+    "S8071"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "getOfflineTask",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B64359",
+    "S8074"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "getOfflineTaskReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "id",
+    "target_player_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B64366",
+    "S8059"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "getRegDate",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B79440",
+    "S8068"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "login",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "pwd"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66438",
+    "S8024"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "loginChannel",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "cid"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66433",
+    "S8054"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "logout",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "server_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66318",
+    "B66703",
+    "S8098"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "reEntergame",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "server_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66727",
+    "S8038"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "reIntro",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "intro"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B84833",
+    "S8157"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "refreshPhysical",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B63518",
+    "S8162"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "reg",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "pwd"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B73642",
+    "S8083"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "rename",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "name"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B56371",
+    "B56388",
+    "B84858",
+    "S8130"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "resetPwd",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "oldpwd",
+    "pwd"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B73653",
+    "S8090"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "rewardMonthCard",
+   "sent": true,
+   "listened": false,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "S8168"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "setIcon",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "icon"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B63392",
+    "B63496",
+    "B84861",
+    "S8135"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "setIconFrame",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "val"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B63396",
+    "B84865",
+    "S8145"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "setNewPlayerStatus",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "index"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66670",
+    "S8049"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "setNewPlayerStep",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "step"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66713",
+    "S8140"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "setPanelRole",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "hero_id"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B75303",
+    "S8114"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "updateGlobalReward",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B75292",
+    "S8165"
+   ]
+  },
+  {
+   "server": "Player",
+   "action": "validateIdCard",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "account",
+    "idcard"
+   ],
+   "modules": [
+    "CPlayer"
+   ],
+   "lines": [
+    "B66404",
+    "B85139",
+    "S8119"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "buyPvpTimes",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72548",
+    "S8196"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "buyPvpTimesByDiamond",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72563",
+    "S8216"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "challenge",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "challenger",
+    "defender"
+   ],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B61866",
+    "B72779",
+    "S8231"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "exchange",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "id"
+   ],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72469",
+    "S8202"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "exchangePvpTimes",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72553",
+    "S8199"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "exchangePvpTimesByTicket",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count"
+   ],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72558",
+    "S8211"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "fightResult",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "challenger",
+    "defender",
+    "result",
+    "sec",
+    "taskid"
+   ],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B59896",
+    "B72795",
+    "S8219"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "getOpponent",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72584",
+    "S8228"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "getRank",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B72751",
+    "B73140",
+    "S8193"
+   ]
+  },
+  {
+   "server": "Pvp",
+   "action": "getRecord",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CPvp"
+   ],
+   "lines": [
+    "B73232",
+    "S8208"
+   ]
+  },
+  {
+   "server": "Shop",
+   "action": "buy",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "id",
+    "type"
+   ],
+   "modules": [
+    "CShop"
+   ],
+   "lines": [
+    "B58593",
+    "S8257"
+   ]
+  },
+  {
+   "server": "Shop",
+   "action": "buyItem",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "count",
+    "id",
+    "type"
+   ],
+   "modules": [
+    "CShop"
+   ],
+   "lines": [
+    "B63768",
+    "S8267"
+   ]
+  },
+  {
+   "server": "Shop",
+   "action": "e_refresh",
+   "sent": false,
+   "listened": true,
+   "data_keys": [],
+   "modules": [],
+   "lines": [
+    "B58489"
+   ]
+  },
+  {
+   "server": "Shop",
+   "action": "getItems",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "type"
+   ],
+   "modules": [
+    "CShop"
+   ],
+   "lines": [
+    "B58493",
+    "S8274"
+   ]
+  },
+  {
+   "server": "Shop",
+   "action": "refresh",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "type"
+   ],
+   "modules": [
+    "CShop"
+   ],
+   "lines": [
+    "B58464",
+    "S8279"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "finishMainLine",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "task_id",
+    "type"
+   ],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B77377",
+    "B82462",
+    "B84366",
+    "S8304"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "getActivity",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B84480",
+    "S8331"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "getMainLineList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B63500",
+    "B77373",
+    "B84489",
+    "S8301"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "getRewardTaskList",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B57652",
+    "S8323"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "oneKeyRewardActivity",
+   "sent": true,
+   "listened": true,
+   "data_keys": [],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B84634",
+    "S8320"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "rewardActivity",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "task_id"
+   ],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B57755",
+    "B84361",
+    "S8315"
+   ]
+  },
+  {
+   "server": "Task",
+   "action": "rewardSuccess",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "id"
+   ],
+   "modules": [
+    "CTask"
+   ],
+   "lines": [
+    "B76205",
+    "S8326"
+   ]
+  },
+  {
+   "server": "Team",
+   "action": "getTeam",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "opponent_id",
+    "team_no"
+   ],
+   "modules": [
+    "CTeam"
+   ],
+   "lines": [
+    "B72571",
+    "S8368"
+   ]
+  },
+  {
+   "server": "Team",
+   "action": "save",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "team_no"
+   ],
+   "modules": [
+    "CTeam"
+   ],
+   "lines": [
+    "B61860",
+    "S8357"
+   ]
+  },
+  {
+   "server": "Team",
+   "action": "setup",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "no",
+    "team"
+   ],
+   "modules": [
+    "CTeam"
+   ],
+   "lines": [
+    "B61892",
+    "B84894",
+    "S8351"
+   ]
+  },
+  {
+   "server": "Team",
+   "action": "setup_save",
+   "sent": true,
+   "listened": true,
+   "data_keys": [
+    "team",
+    "team_no"
+   ],
+   "modules": [
+    "CTeam"
+   ],
+   "lines": [
+    "B61876",
+    "S8362"
+   ]
+  }
+ ]
+}

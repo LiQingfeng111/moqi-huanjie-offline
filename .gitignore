@@ -13,3 +13,7 @@ build/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# WorkBuddy local session data
+.workbuddy/
+*.miora

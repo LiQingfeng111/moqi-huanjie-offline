@@ -5,14 +5,23 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,347,285 B | `fd4b3a5342d8a2b763a628eec08d56bc6ed019f4b3ca67d69ad57f4b3be74a67` | 由 `game/tools/build_offline.py` 从原版 APK 重建，可随时再生成 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,367,765 B | `9be9d464c20a22f5216f0c0328377581a72b74bd70eaf42f56e4dcc05a5b38fd` | 由 `game/tools/build_offline.py` 从原版 APK 重建，可随时再生成 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `0735dc85b8ebdbd2f0aebdedf1fbdb83cc8f02f3baec788750f3165c45dafb60` |
-| `game/tools/build_offline.py` | `2ee6df41dbcdd964a50b3a3012535151e0a18a1f3be5f84c38da816e4a3f0691` |
+| `game/patch/offline-server.js` | `eb3e0a13631cc616e00206d5bcf2a4f05c3d205872c6297b316a318589165bdd` |
+| `game/tools/build_offline.py` | `5f5db36870e20c47c32de5a09aae3069e12c004255cd0be0ee20f6d77717be8b` |
+
+## L0 全量动作真源（原服探测）
+
+| 文件 | SHA-256 | 说明 |
+| --- | --- | --- |
+| `game/data/action-catalog.json` | `57fd05c978b07fc5edde60fe97e63dbb48bf7e1efa2c3a30a228474ec049487e` | 静态提取 190 处 `wsSend` / 236 处 `bindMessage` / 196 个唯一 `(server, action)` |
+| `game/data/action-schemas.json` | `3ad0dc78400fa6b16260b2f0bf850d61218137d0e897a48fb8008315a11d4226` | 原服两轮探测 189 个 action 的真实响应结构、code/msg |
+| `game/data/action-rules.json` | `0abb78f0f794455b38a1ec94a0306046116f1fe73c5317f8ef3047ede8b5b3c5` | 压缩规则表（189 条，含请求参数与额外响应字段） |
+| `game/data/action-samples.json` | `f41289990d803c07bfb1f643048b3f3fad661fbb6a3d694d0e65c9d84f0ecbf2` | 注入 APK 的原服真实响应模板库（189 条，98 条 code0） |
 
 ## L0 单一数值真源
 

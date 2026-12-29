@@ -1,0 +1,2588 @@
+{
+ "source": "原服探测 action-schemas.json",
+ "account": "probe_89691517",
+ "total": 189,
+ "code0": 109,
+ "rules": {
+  "Activity.RewardMouthCard": {
+   "code": -1,
+   "msg": "请先购买月卡",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Activity.Sign": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Activity.getTodayStar": {
+   "code": -1,
+   "msg": "活动未开启",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Activity.rewardTodayStar": {
+   "code": -1,
+   "msg": "活动未开启",
+   "request_keys": [
+    "id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Bag.expand": {
+   "code": -1,
+   "msg": "扩容配置缺失",
+   "request_keys": [
+    "type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "type": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Building.Idle": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "hero1",
+    "hero2",
+    "hero3"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero1": 1,
+    "hero2": 1,
+    "hero3": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Building.update": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Chat.GetList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [
+    "chat_list"
+   ],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Chat.GetListGuild": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "chat_list"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Chat.Send": {
+   "code": -1,
+   "msg": "双方不是好友，不能发消息",
+   "request_keys": [
+    "content",
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "content": "hello",
+    "friend_id": "110500947",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Chat.SendGuild": {
+   "code": -1,
+   "msg": "找不到玩家公会信息",
+   "request_keys": [
+    "content"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "content": "hello",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Equip.Intensify": {
+   "code": -1,
+   "msg": "强化石必须大于0",
+   "request_keys": [
+    "hero_id",
+    "pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "pos": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Equip.intensify": {
+   "code": -1,
+   "msg": "当前装备已达到强化上限",
+   "request_keys": [
+    "count",
+    "hero_id",
+    "pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "hero_id": "1",
+    "pos": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Equip.oneKeyIntensify": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Equip.upgradeRand": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "item_id": "1",
+    "pos": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Equip.upgradeRandByItem": {
+   "code": 40004,
+   "msg": "道具数量不足",
+   "request_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "item_id": "1",
+    "pos": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Friend.agreeAllApply": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.agreeApply": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.delete": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.getApplyList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.getFriendList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.getLatelyList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.rejectApply": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.requestApply": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.search": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Friend.sendPhy": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "friend_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "friend_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.addCount": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "key"
+   ],
+   "extra_keys": [
+    "玩家资料"
+   ],
+   "sample_request": {
+    "key": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.checkOnlineEvent": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.clickPanelGirl": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.coinDraw": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "times"
+   ],
+   "extra_keys": [
+    "tips"
+   ],
+   "sample_request": {
+    "times": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.diamondDraw": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "times"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "times": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.expandHeroSpace": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.getPlayerInfo": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "opponent_id",
+    "team_no"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "opponent_id": 1,
+    "team_no": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.getRedPoint": {
+   "code": -1,
+   "msg": "不足",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Game.getUpHero": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "data"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.giftReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "code"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "code": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Game.onlineEvent": {
+   "code": -1,
+   "msg": "不足",
+   "request_keys": [
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "name": "离线单机",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Game.rewardOnlineEvent": {
+   "code": -1,
+   "msg": "礼包兑换失败",
+   "request_keys": [
+    "id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Game.storyReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "name": "舍间",
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Gate.cleanout": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "gate_id"
+   ],
+   "extra_keys": [
+    "tips"
+   ],
+   "sample_request": {
+    "count": 1,
+    "gate_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Gate.enter": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "gate_id",
+    "gate_type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "gate_id": 1,
+    "gate_type": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Gate.lose": {
+   "code": -1,
+   "msg": "没有足够的速通券",
+   "request_keys": [
+    "death",
+    "gate_id",
+    "survival"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "death": 0,
+    "gate_id": "1",
+    "survival": 0,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Gate.win": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "death",
+    "gate_id",
+    "mvp",
+    "sec",
+    "star",
+    "survival",
+    "task",
+    "team_no"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "death": 1,
+    "gate_id": 1,
+    "mvp": 1,
+    "sec": 1,
+    "star": 1,
+    "survival": 1,
+    "task": 1,
+    "team_no": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.agree": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "member_player_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.apply": {
+   "code": -1,
+   "msg": "没有进行中的关卡",
+   "request_keys": [
+    "guild_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.cancelViceChairman": {
+   "code": -1,
+   "msg": "没有此玩家申请信息",
+   "request_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "member_player_id": "110500947",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.create": {
+   "code": -1,
+   "msg": "找不到指定的公会",
+   "request_keys": [
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "name": "离线单机",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.getApplyList": {
+   "code": -1,
+   "msg": "会员状态异常",
+   "request_keys": [
+    "guild_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.getHistory": {
+   "code": -1,
+   "msg": "不足",
+   "request_keys": [
+    "guild_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.getInfo": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "guild_id"
+   ],
+   "extra_keys": [
+    "guild_apply_list"
+   ],
+   "sample_request": {
+    "guild_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.getOut": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "member_player_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.list": {
+   "code": -1,
+   "msg": "没有此公会",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.listLog": {
+   "code": -1,
+   "msg": "找不到指定的公会成员",
+   "request_keys": [
+    "guild_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.quit": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "guild_list"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.reject": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "extra_keys": [
+    "list"
+   ],
+   "sample_request": {
+    "guild_id": 1,
+    "member_player_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Guild.rename": {
+   "code": -1,
+   "msg": "数据异常，请联系管理员",
+   "request_keys": [
+    "guild_id",
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "name": "离线单机",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.search": {
+   "code": -1,
+   "msg": "没有此玩家申请信息",
+   "request_keys": [
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "name": "离线单机",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.setDeclaration": {
+   "code": -1,
+   "msg": "非法会员",
+   "request_keys": [
+    "declaration",
+    "guild_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "declaration": "离线公会",
+    "guild_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.setSetup": {
+   "code": -1,
+   "msg": "没有此公会",
+   "request_keys": [
+    "guild_id",
+    "limit_level",
+    "validate"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "limit_level": 1,
+    "validate": "1234",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Guild.setViceChairman": {
+   "code": -1,
+   "msg": "非法会员",
+   "request_keys": [
+    "guild_id",
+    "member_player_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guild_id": 1,
+    "member_player_id": "110500947",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.giveGift": {
+   "code": -1,
+   "msg": "非法会员",
+   "request_keys": [
+    "hero_id",
+    "item_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "item_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.interconvert": {
+   "code": -1,
+   "msg": "会员状态异常",
+   "request_keys": [
+    "dst_hero_id",
+    "src_hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "dst_hero_id": "1",
+    "src_hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.lock": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.mix": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id",
+    "hero_list"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "hero_list": [
+     "1"
+    ],
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyMix": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyRankUpgrade": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyUpLevel": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyUpgradeRank": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyUpgradeStar": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.oneKeyWearEquip": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.sell": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.sellBatch": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_list"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_list": [
+     "1"
+    ],
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.setReliabilityTrue": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.unlock": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.updateFeeling": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "key",
+    "name",
+    "val"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "key": "daily",
+    "name": "1",
+    "val": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.upgradeFeeling": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.upgradeRank": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Hero.upgradeSkillLevel": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id",
+    "type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "type": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.upgradeStar": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.useExpItem": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "count",
+    "hero_id",
+    "item_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "hero_id": "1",
+    "item_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Hero.wearEquip": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id",
+    "item_id",
+    "pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "item_id": "1",
+    "pos": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.callback": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "area_name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.hotSpringAdvanced": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.hotSpringAdvancedBreach": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Idle.hotSpringInvite": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.hotSpringReward": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.reward": {
+   "code": 40005,
+   "msg": "非法英雄数据",
+   "request_keys": [
+    "area_name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.start": {
+   "code": -1,
+   "msg": "当前没有英雄在温泉招待中",
+   "request_keys": [
+    "area_name",
+    "hero1",
+    "hero2",
+    "hero3"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "hero1": "1",
+    "hero2": "1",
+    "hero3": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Idle.update": {
+   "code": -1,
+   "msg": "该区域尚未挂机",
+   "request_keys": [
+    "area_name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Index.update": {
+   "code": -1,
+   "msg": "只能放置不同的角色",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Item.mixEquip": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "item_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "item_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Item.mixHeroBaby": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "item_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "item_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Item.sell": {
+   "code": 40004,
+   "msg": "道具数量不足",
+   "request_keys": [
+    "count",
+    "item_id",
+    "item_type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "item_id": "1",
+    "item_type": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Item.useHeroItem": {
+   "code": 40004,
+   "msg": "道具数量不足",
+   "request_keys": [
+    "item_id",
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "item_id": "1",
+    "name": "离线单机",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Item.useItem": {
+   "code": -1,
+   "msg": "道具不能出售",
+   "request_keys": [
+    "count",
+    "item_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "item_id": "1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.baobaoGrowup": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "bed_pos_list"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "bed_pos_list": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.extend": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "item_type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "item_type": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.lock": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "bed_pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "bed_pos": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.sell": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "bed_pos_list"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "bed_pos_list": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.train": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "baobao_id",
+    "bed_pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "baobao_id": 1,
+    "bed_pos": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.unlock": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "bed_pos"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "bed_pos": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.upgrade": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Kindergarten.useSpeedItem": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "bed_pos",
+    "count"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "bed_pos": 1,
+    "count": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Mail.delete": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "mail_ids"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "mail_ids": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Mail.list": {
+   "code": 40006,
+   "msg": "非法使用道具",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Mail.lock": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "mail_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "mail_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Mail.read": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "mail_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "mail_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Mail.reward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "mail_ids"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "mail_ids": [
+     1
+    ],
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Mail.unlock": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "mail_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "mail_id": "16fca8bc037211f29522525400a6dc3c",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.applyGuildSupport": {
+   "code": -1,
+   "msg": "邮件奖励已领取",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.battleResult": {
+   "code": -1,
+   "msg": "邮件解锁异常",
+   "request_keys": [
+    "enemy_data"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "enemy_data": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.chooseRoute": {
+   "code": -1,
+   "msg": "未加入公会，无法发起支援",
+   "request_keys": [
+    "area"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area": "迷宫1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.collect": {
+   "code": -1,
+   "msg": "缺少敌人数据",
+   "request_keys": [
+    "item_index"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "item_index": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.getRank": {
+   "code": -1,
+   "msg": "无效的地区",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.getinfo": {
+   "code": -1,
+   "msg": "物品不存在",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.helpGuildSupport": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "apply_id"
+   ],
+   "extra_keys": [
+    "maze_first_reach",
+    "maze_rank_list",
+    "maze_sps_cd",
+    "赛季时间"
+   ],
+   "sample_request": {
+    "apply_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.incrementLayer": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "maze_info",
+    "maze_sps_cd",
+    "支援信息"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.reset": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.search": {
+   "code": -1,
+   "msg": "未加入公会，无法进行支援",
+   "request_keys": [
+    "area"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area": "迷宫1",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.setTeam": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "maze_increment_layer"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.soulShopBuy": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "id"
+   ],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "count": 1,
+    "id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.soulShopList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "支援信息"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.submitEvent": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Maze.synthesis": {
+   "code": 1,
+   "msg": "该地区没有可用的搜索配置",
+   "request_keys": [
+    "area",
+    "slots"
+   ],
+   "extra_keys": [
+    "message",
+    "result"
+   ],
+   "sample_request": {
+    "area": "迷宫1",
+    "slots": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Maze.useTorch": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count"
+   ],
+   "extra_keys": [
+    "maze_team"
+   ],
+   "sample_request": {
+    "count": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Patrol.callback": {
+   "code": -1,
+   "msg": "金币不足",
+   "request_keys": [
+    "area_name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Patrol.reward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "area_name"
+   ],
+   "extra_keys": [
+    "maze_soul_shop"
+   ],
+   "sample_request": {
+    "area_name": "1",
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Patrol.start": {
+   "code": -1,
+   "msg": "当前没有可提交的事件",
+   "request_keys": [
+    "area_name",
+    "hero1",
+    "hero2",
+    "hero3",
+    "team_no"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "area_name": "舍间",
+    "hero1": "1",
+    "hero2": "1",
+    "hero3": "1",
+    "team_no": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "PayShop.Charge": {
+   "code": -1,
+   "msg": "制作参数不正确",
+   "request_keys": [
+    "charge_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "charge_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "PayShop.PayMouthCard": {
+   "code": 1,
+   "msg": "请先进入迷宫",
+   "request_keys": [],
+   "extra_keys": [
+    "message",
+    "result"
+   ],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "PayShop.checkPay": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "PayShop.getCharge": {
+   "code": -1,
+   "msg": "该地点尚未挂机",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "PayShop.getChargeGift": {
+   "code": -1,
+   "msg": "只能放置不同的角色",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "PayShop.getReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "id"
+   ],
+   "extra_keys": [
+    "orderInfo"
+   ],
+   "sample_request": {
+    "id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "PayShop.listReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "orderInfo"
+   ],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "PayShop.payGift": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "gift_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "gift_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.addInviter": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "inviter_id"
+   ],
+   "extra_keys": [
+    "充值列表"
+   ],
+   "sample_request": {
+    "inviter_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.clearAccount": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "server_id"
+   ],
+   "extra_keys": [
+    "礼包列表"
+   ],
+   "sample_request": {
+    "account": "probe",
+    "server_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.clearPvpState": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.deleteInviter": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "inviter_id"
+   ],
+   "extra_keys": [
+    "累计积分列表"
+   ],
+   "sample_request": {
+    "inviter_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.entergame": {
+   "code": -1,
+   "msg": "找不到指定的礼包",
+   "request_keys": [
+    "account",
+    "server_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "account": "probe",
+    "server_id": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.finishGuide": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "guide"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "guide": 1,
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.getGlobalReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "key"
+   ],
+   "extra_keys": [
+    "reason",
+    "支援信息"
+   ],
+   "sample_request": {
+    "key": "daily",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.getInviteFriendsCount": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.getOfflineTask": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "invite_friends_count"
+   ],
+   "sample_request": {
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.getOfflineTaskReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "id",
+    "target_player_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "id": 1,
+    "target_player_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.getRegDate": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.login": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "pwd"
+   ],
+   "extra_keys": [
+    "regdate"
+   ],
+   "sample_request": {
+    "account": "probe",
+    "pwd": "123456",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.loginChannel": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "cid"
+   ],
+   "extra_keys": [
+    "invite_friends_count"
+   ],
+   "sample_request": {
+    "cid": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.logout": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "server_id"
+   ],
+   "extra_keys": [
+    "offline_list"
+   ],
+   "sample_request": {
+    "account": "probe",
+    "server_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.reEntergame": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "server_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "account": "probe",
+    "server_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.reIntro": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "intro"
+   ],
+   "extra_keys": [
+    "regdate"
+   ],
+   "sample_request": {
+    "intro": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.refreshPhysical": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Player.reg": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "pwd"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "account": "probe",
+    "pwd": "123456",
+    "player_id": "110500951",
+    "pf": "beta"
+   }
+  },
+  "Player.rename": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "name"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "name": "舍间",
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.resetPwd": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "oldpwd",
+    "pwd"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "account": "probe",
+    "oldpwd": "123456",
+    "pwd": "123456",
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.rewardMonthCard": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.setIcon": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "icon"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "icon": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.setIconFrame": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "val"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "val": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Player.setNewPlayerStatus": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "index"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "index": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.setNewPlayerStep": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "step"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "step": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.setPanelRole": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "hero_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "hero_id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Player.updateGlobalReward": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Player.validateIdCard": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "account",
+    "idcard"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "account": "probe",
+    "idcard": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Pvp.buyPvpTimes": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Pvp.buyPvpTimesByDiamond": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Pvp.challenge": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "challenger",
+    "defender"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "challenger": 1,
+    "defender": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Pvp.exchange": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "id": 1,
+    "player_id": "110500949",
+    "pf": "beta"
+   }
+  },
+  "Pvp.exchangePvpTimes": {
+   "code": -1,
+   "msg": "不足",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Pvp.exchangePvpTimesByTicket": {
+   "code": -1,
+   "msg": "竞技场挑战券不足",
+   "request_keys": [
+    "count"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Pvp.fightResult": {
+   "code": -1,
+   "msg": "竞技场挑战券不足",
+   "request_keys": [
+    "challenger",
+    "defender",
+    "result",
+    "sec",
+    "taskid"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "challenger": "1",
+    "defender": "110500947",
+    "result": 1,
+    "sec": 1,
+    "taskid": 0,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Pvp.getOpponent": {
+   "code": -1,
+   "msg": "没有进行中的竞技场",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Pvp.getRank": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "list"
+   ],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Pvp.getRecord": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "pvp_list",
+    "pvp_sps_cd",
+    "赛季时间"
+   ],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Shop.buy": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "count",
+    "id",
+    "type"
+   ],
+   "extra_keys": [
+    "list"
+   ],
+   "sample_request": {
+    "count": 1,
+    "id": 1,
+    "type": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Shop.buyItem": {
+   "code": -1,
+   "msg": "没有购买次数了",
+   "request_keys": [
+    "count",
+    "id",
+    "type"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "count": 1,
+    "id": 1,
+    "type": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Shop.getItems": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "type"
+   ],
+   "extra_keys": [
+    "list"
+   ],
+   "sample_request": {
+    "type": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Shop.refresh": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "type"
+   ],
+   "extra_keys": [
+    "pvp_list",
+    "pvp_sps_cd",
+    "赛季时间"
+   ],
+   "sample_request": {
+    "type": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Task.finishMainLine": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "task_id",
+    "type"
+   ],
+   "extra_keys": [
+    "list"
+   ],
+   "sample_request": {
+    "task_id": 1,
+    "type": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Task.getActivity": {
+   "code": -1,
+   "msg": "task_id, 参数缺失",
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Task.getMainLineList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Task.getRewardTaskList": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "剩余刷新时间"
+   ],
+   "sample_request": {
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Task.oneKeyRewardActivity": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [],
+   "extra_keys": [
+    "任务_悬赏",
+    "注册天数"
+   ],
+   "sample_request": {
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Task.rewardActivity": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "task_id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "task_id": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Task.rewardSuccess": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "id"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "id": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Team.getTeam": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "opponent_id",
+    "team_no"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "opponent_id": 1,
+    "team_no": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Team.save": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "team_no"
+   ],
+   "extra_keys": [
+    "任务_悬赏",
+    "注册天数"
+   ],
+   "sample_request": {
+    "team_no": 1,
+    "player_id": "110500950",
+    "pf": "beta"
+   }
+  },
+  "Team.setup": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "no",
+    "team"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "no": 1,
+    "team": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  },
+  "Team.setup_save": {
+   "code": 0,
+   "msg": null,
+   "request_keys": [
+    "team",
+    "team_no"
+   ],
+   "extra_keys": [],
+   "sample_request": {
+    "team": 1,
+    "team_no": 1,
+    "player_id": "110500952",
+    "pf": "beta"
+   }
+  }
+ }
+}
