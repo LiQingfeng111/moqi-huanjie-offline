@@ -1,0 +1,1 @@
+window._CCSettings={platform:"android",groupList:["default"],collisionMatrix:[[true]],hasResourcesBundle:true,hasStartSceneBundle:false,remoteBundles:[],subpackages:[],launchScene:"db://assets/scene/main.fire",orientation:"",server:"",jsList:["assets/xfxsdk/FairyGUI/fairygui.js","assets/xfxsdk/base64.js","assets/xfxsdk/xfxsdk.js"]};

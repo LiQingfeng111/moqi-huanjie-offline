@@ -72,3 +72,15 @@
   2. `classes2.dex` 补丁基于绝对偏移 `0x0C4478`，属于脆弱补丁；后续应改为 smali/反编译级修改或独立包名构建。
   3. 完整新手引导含交互点击步骤（扩建床位、育成加速等），单机版沿用原版 UI 流程；测试主场景时使用了 `新手状态=7` 的存档 shortcut，完整从零开局仍需逐一验证所有交互节点。
   4. 对照模拟器 `emulator-5554` 必须保持原版签名 `7a444065`，**禁止**把修改版 APK 覆盖安装到对照机；所有测试只在 `emulator-5556` / `avd30test` 上进行。
+
+## 7. 完整源码归档与角色资源修复
+
+- **完整源码入仓**：新增 `game/tools/decompile_all.py`，一键从原版 APK 解密全部 9 个 `.jsc` 到 `game/decompiled/`（4.8 MB，含 `assets/assets/main/index.js` 2,224,958 B 主逻辑、Cocos 引擎、`fairygui.js`、`xfxsdk.js`），并展开 `assets/assets/resources/config.json` 生成 `game/data/asset-index.json`（1834 个 APK 条目、1114 个逻辑路径→类型→UUID→import 文件映射、14 个角色 spine 人设目录）。
+- **`build_offline.py` 新增 `--use-decompiled`**：可读取用户改过的 `game/decompiled/assets/assets/main/index.js` 重新打包，实现客户端源码级本地更新与扩展。
+- **角色资源失效根因**：离线补丁旧版 `gacha()` / `ensureHero()` 造出的英雄对象只有 `{id, 等级, 星级, 经验, 技能等级, 装备}`，缺少原服 `gdata.英雄` 的 `英雄id`、`名称`、`定位`、`生命/攻击/防御/敏捷成长`、`总评价`、`信赖度级别`、`主动/被动技能等级`、`装备.部位一~六` 等字段。客户端 `CHero.getHeroBasedata(t.英雄id)` 因此对 `parseInt(undefined)` 返回 undefined，`UISuccubaDetail.onBind` 在 `this.basedata.主动技能` 抛 `TypeError`，整页初始化中断，伙伴列表卡片空棕、详情页名字/属性/技能全部保留 FairyGUI 占位符（`角色名称`、`????`、`技能的名字`）。
+- **修复**：`offline-server.js` 新增 `makeHero()` / `normalizeHero()` / `normalizeHeroes()`，按原服探测样本（`.local/probe/*.json` 中 `魔女数据` 与 `gdata.英雄`）补齐全部字段；旧存档在 `loadState()` 与 `handle()` 时自动迁移；星级不低于 `data_角色.星级` 原生星级（否则 `CHero.getUpStarData` 返回 undefined）；抽卡池排除 `1001 卫兵` 等无主动/被动技能的纯战斗单位。
+- **实机验收**（`emulator-5556`，包 SHA-256 `ca88860da1f7796337c5308f72547ac1eca8c87746293e491090bb31aa568c95`）：
+  - 伙伴列表 15 个角色中 14 个头像正常显示，星级与定位正确；
+  - 角色详情（如「凯特」）显示名字、完整 spine 立绘与 Q 版、等级 1/60、生命 165/攻击 54/防御 39/敏捷 4、资质系数 28.8/23.7/21.3/20.4、战力 155、技能「回天剑舞」「破甲之刃」及描述；全程无 JS 异常；
+  - 190/190 动作全量回归通过（0 异常）。
+- **原版资源限制**：15 号「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版本身缺失），列表卡片显示空占位，其详情/技能/数值正常。

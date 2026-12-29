@@ -3,7 +3,7 @@
 基于 **REA 证据化逆向** 复刻的《魔法祈幻界》1.2.723 离线单机体验版。
 
 > 策略：**不重写渲染**，完整复用原 APK 的 Cocos Creator 2.4.14 引擎、FairyGUI 包、美术资源与原版 JS 逻辑，仅将网络层 `xfx.GSocket` 替换为本地离线服务端，并内嵌原服单一数值真源与真实响应模板。
-> 当前状态：190/190 个客户端发送动作全部按原服真源覆盖，全新开局与全量自动化回归通过，已开启 **99999999 货币体验层**，可直接真实试玩。
+> 当前状态：190/190 个客户端发送动作全部按原服真源覆盖，角色对象（立绘/图标/名字/属性/资质/技能）已按原服真实结构还原，全新开局与全量自动化回归通过，已开启 **99999999 货币体验层**，可直接真实试玩。
 
 ---
 
@@ -66,6 +66,7 @@
 
 - `classes2.dex` 中屏蔽 TapSDK 的补丁基于绝对偏移 `0x0C4478`，换版本会失效。
 - 部分本地状态机在「新号未满足条件」时返回 `code=0` 与空列表，原服同条件会返回业务错误码；若入口提示与原版不一致，请按 `PLAYTEST-GUIDE.md` 第 7 节反馈。
+- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版资源本身缺失），列表卡片显示空占位；其详情、技能与数值正常。
 
 ---
 
@@ -75,7 +76,10 @@
 | --- | --- | --- |
 | `game/patch/offline-server.js` | L0 | 离线服务端核心补丁、状态机、存档、货币体验层 |
 | `game/tools/build_offline.py` | L0 | 解密/注入/XXTEA 回写/DEX patch/重建 APK |
+| `game/tools/decompile_all.py` | L0 | 一键解密原版全部 `.jsc` 并生成资源索引 |
 | `game/tools/extract_actions.py`, `probe_server.py`, `gen_action_*.py` | L0 | 动作提取、原服探测、规则与模板生成 |
+| `game/decompiled/` | L0 | **全部 9 个解密后的可读 JS 源码**（4.8 MB，含主逻辑 `assets/assets/main/index.js`、Cocos 引擎、FairyGUI、xfxsdk） |
+| `game/data/asset-index.json` | L0 | 1834 个资源条目 + 1114 个 Cocos 逻辑路径（类型/UUID/import 映射）+ 14 个角色 spine 人设目录 |
 | `game/data/sysdata.json` | L0 | 原服 `Index.index` 的 68 张配置表（单一数值真源） |
 | `game/data/initial-state.json` | L0 | 原服初始 `gdata`（金币 3000） |
 | `game/data/action-catalog.json`, `action-schemas.json`, `action-rules.json`, `action-samples.json` | L0 | 190 动作目录、189 条原服探测结构与响应模板 |
@@ -87,13 +91,27 @@
 
 ---
 
-## 5. 重建与验证
+## 5. 本地运行、更新与扩展
 
 ```bash
-python game/tools/build_offline.py
+# 1) 从原版 APK 解密全部 JS 源码并刷新资源索引（仓库已附带结果，需要同步新版时才跑）
+python game/tools/decompile_all.py
+
+# 2) 重建离线包（默认从原版 APK 解密；--use-decompiled 使用你改过的 game/decompiled 源码）
+python game/tools/build_offline.py [--use-decompiled]
 # 输出 .local/build/mfkwg-offline-unsigned.apk
 # 再执行 zipalign -f -p 4 与 apksigner sign（详见 docs/REVERSE-LEDGER.md 第 5 节）
 ```
+
+想改什么，就改对应的一层，然后重建：
+
+| 想做的事 | 修改位置 |
+| --- | --- |
+| 改货币、成长、掉落、技能数值 | `game/data/sysdata.json`（68 张表单一真源）/ `game/data/initial-state.json` |
+| 改协议响应、状态机、存档、99999999 货币层 | `game/patch/offline-server.js` |
+| 改客户端 UI 逻辑、新增玩法入口 | `game/decompiled/assets/assets/main/index.js`，构建时加 `--use-decompiled` |
+| 替换/追加角色立绘、图标、音频 | 参照 `game/data/asset-index.json` 的 `spine_character_dirs` 与逻辑路径/UUID 映射 |
+| 微调某个 action 的原服响应模板 | `game/data/action-samples.json` |
 
 关键实现要点：
 

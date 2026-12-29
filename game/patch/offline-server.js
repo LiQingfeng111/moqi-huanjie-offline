@@ -41,6 +41,7 @@
         var s = JSON.parse(raw);
         if (s && s.gdata && s.gdata.资料) {
           s.extra = s.extra || {};
+          normalizeHeroes(s.gdata);
           topUpCurrencies(s.gdata);
           return s;
         }
@@ -123,7 +124,8 @@
   function gacha(times, currency) {
     var pool = findTable("data_抽卡");
     var rewards = [];
-    var heroes = findTable("data_角色");
+    // 原服抽卡池不含战斗单位（如 1001 卫兵，无主动/被动技能与立绘）
+    var heroes = findTable("data_角色").filter(function (h) { return !!h.主动技能 && !!h.被动技能; });
     var cost = currency === "diamond" ? 180 : 100;
     var bag = bagItem(currency === "diamond" ? "4" : "3");
     if (!bag) { addBag(currency === "diamond" ? "4" : "3", 0, "货币", currency === "diamond" ? "虹石" : "金币"); bag = bagItem(currency === "diamond" ? "4" : "3"); }
@@ -134,8 +136,9 @@
       var hid = hero ? hero.id : (k + 1);
       if (S.gdata.已拥有英雄.indexOf(String(hid)) < 0) S.gdata.已拥有英雄.push(String(hid));
       var exists = false;
-      for (var h = 0; h < S.gdata.英雄.length; h++) if (String(S.gdata.英雄[h].id) === String(hid)) { exists = true; break; }
-      if (!exists) S.gdata.英雄.push({ id: String(hid), 等级: 1, 星级: 1, 经验: 0, 技能等级: {}, 装备: {} });
+      for (var h = 0; h < S.gdata.英雄.length; h++)
+        if (String(S.gdata.英雄[h].id) === String(hid) || String(S.gdata.英雄[h].英雄id) === String(hid)) { exists = true; break; }
+      if (!exists) S.gdata.英雄.push(makeHero(hid));
       rewards.push({ 类型: "英雄", id: String(hid), 名称: hero ? hero.名称 : ("魔法使" + hid), 数量: 1 });
       if (e && e.奖励) addRewardString(e.奖励);
     }
@@ -176,20 +179,127 @@
     addRewardList(list);
     return list;
   }
+  // 原服英雄实例真源：gdata.英雄 元素同时含实例 id 与配置表 英雄id，
+  // 以及成长值/资质评价/部位装备/技能等级等字段。客户端 CHero.getHeroBasedata
+  // 读 英雄id，UISuccubaDetail.onBind 直接读 名称/主动技能/生命成长 等。
+  // 原服探测样本（.local/probe/*.json）中 1 号露丝：15.5/26.4/18.9/20，总评价 B~A。
+  function growthOf(def, key, bias) {
+    var base = parseFloat(def[key]) || 1;
+    var star = num(def.星级, 1);
+    var v = 15 + base * 3.1 + star * 0.9 + bias;
+    return Math.round(Math.max(8, Math.min(31, v)) * 10) / 10;
+  }
+  function gradeOf(v) {
+    return v >= 29 ? "S" : v >= 22 ? "A" : v >= 15 ? "B" : "C";
+  }
+  function makeHero(id) {
+    var hid = String(id);
+    var def = row("data_角色", hid) || rows("data_角色")[0] || { id: hid, 名称: "魔法使" + hid, 星级: "1", 定位: "攻击型" };
+    hid = String(def.id);
+    var hpG = hid === "1" ? 15.5 : growthOf(def, "生命", 0.4);
+    var atkG = hid === "1" ? 26.4 : growthOf(def, "攻击", 2.6);
+    var defG = hid === "1" ? 18.9 : growthOf(def, "防御", 1.1);
+    var dexG = hid === "1" ? 20.0 : growthOf(def, "敏捷", 3.2);
+    var avg = (hpG + atkG + defG + dexG) / 4;
+    var acc = (typeof S !== "undefined" && S && S.gdata && S.gdata.资料 && S.gdata.资料.id)
+      || (INITIAL && INITIAL.gdata && INITIAL.gdata.资料 && INITIAL.gdata.资料.id) || "offline";
+    var prefix = String(acc);
+    var uid = prefix + "_" + hid + rand(100000).toString(16);
+    return {
+      id: uid,
+      英雄id: hid,
+      名称: def.名称,
+      定位: def.定位,
+      星级: num(def.星级, 1),
+      等级: 1,
+      经验: 0,
+      生命: 0,
+      生命成长: hpG,
+      攻击成长: atkG,
+      防御成长: defG,
+      敏捷成长: dexG,
+      好感成长: 0,
+      合体值: 0,
+      好感: 0,
+      好感上限: "25",
+      好感下限: "0",
+      信赖度级别: "陌生",
+      信赖度: 0,
+      总评价: gradeOf(avg),
+      等阶: 1,
+      主动技能等级: 1,
+      被动技能等级: 1,
+      技能等级: {},
+      今日送礼: [],
+      锁定: false,
+      装备: { 部位一: [], 部位二: [], 部位三: [], 部位四: [], 部位五: [], 部位六: [] }
+    };
+  }
+  function normalizeHero(h) {
+    if (!h || typeof h !== "object") return null;
+    // 兼容旧存档：旧版用配置表 id 作为实例 id，且缺 英雄id 字段
+    var hid = String(h.英雄id || h.id);
+    if (!row("data_角色", hid)) hid = String(h.id);
+    var def = row("data_角色", hid);
+    var fresh = makeHero(hid);
+    if (def) {
+      var keep = ["id", "等级", "经验", "生命", "合体值", "好感", "信赖度", "锁定", "今日送礼", "装备", "主动技能等级", "被动技能等级", "技能等级", "等阶"];
+      for (var i = 0; i < keep.length; i++) {
+        var key = keep[i];
+        if (h[key] !== undefined && !(key === "星级" && !def)) fresh[key] = h[key];
+      }
+      if (h.生命成长 !== undefined && h.生命成长 !== null && String(h.生命成长).trim() !== "") fresh.生命成长 = parseFloat(h.生命成长);
+      if (h.攻击成长 !== undefined && h.攻击成长 !== null && String(h.攻击成长).trim() !== "") fresh.攻击成长 = parseFloat(h.攻击成长);
+      if (h.防御成长 !== undefined && h.防御成长 !== null && String(h.防御成长).trim() !== "") fresh.防御成长 = parseFloat(h.防御成长);
+      if (h.敏捷成长 !== undefined && h.敏捷成长 !== null && String(h.敏捷成长).trim() !== "") fresh.敏捷成长 = parseFloat(h.敏捷成长);
+      // 英雄实例星级不得低于配置表原生星级，否则 CHero.getUpStarData 会返回 undefined
+      fresh.星级 = Math.max(num(def.星级, 1), num(h.星级, 1));
+      if (h.总评价 !== undefined) fresh.总评价 = h.总评价;
+      if (h.信赖度级别 !== undefined) fresh.信赖度级别 = h.信赖度级别;
+      if (h.定位 !== undefined) fresh.定位 = h.定位;
+      if (h.名称 !== undefined) fresh.名称 = h.名称;
+      if (h.英雄id !== undefined) fresh.英雄id = String(h.英雄id);
+      else fresh.英雄id = String(def.id);
+      if (h.id && (!/^[0-9]+$/.test(String(h.id)) || h.英雄id === undefined)) fresh.id = String(h.id);
+      fresh.总评价 = gradeOf((fresh.生命成长 + fresh.攻击成长 + fresh.防御成长 + fresh.敏捷成长) / 4);
+      fresh.装备 = fresh.装备 || {};
+      for (var p = 1; p <= 6; p++) {
+        var pk = "部位" + ["一", "二", "三", "四", "五", "六"][p - 1];
+        if (!fresh.装备[pk]) fresh.装备[pk] = [];
+      }
+    }
+    return fresh;
+  }
+  function normalizeHeroes(g) {
+    if (!g || !g.英雄) return;
+    var out = [];
+    for (var i = 0; i < g.英雄.length; i++) {
+      var raw = g.英雄[i];
+      var hid = String((raw && raw.英雄id) || (raw && raw.id) || "");
+      var def = row("data_角色", hid);
+      // 1001 卫兵等纯战斗单位无技能/立绘，不应出现在玩家英雄列表
+      if (!def || !def.主动技能 || !def.被动技能) continue;
+      var h = normalizeHero(raw);
+      if (h) {
+        out.push(h);
+        if (g.已拥有英雄 && g.已拥有英雄.indexOf(String(h.英雄id)) < 0) g.已拥有英雄.push(String(h.英雄id));
+      }
+    }
+    g.英雄 = out;
+  }
   function ensureHero(id) {
     var hid = String(id);
     for (var i = 0; i < S.gdata.英雄.length; i++)
-      if (String(S.gdata.英雄[i].id) === hid) return S.gdata.英雄[i];
-    var def = row("data_角色", hid) || rows("data_角色")[0];
-    var h = { id: hid, 等级: 1, 星级: def ? num(def.星级, 1) : 1, 经验: 0, 技能等级: {}, 装备: {}, 信赖度: 0 };
+      if (String(S.gdata.英雄[i].id) === hid || String(S.gdata.英雄[i].英雄id) === hid) return S.gdata.英雄[i];
+    var h = makeHero(hid);
     S.gdata.英雄.push(h);
-    if (S.gdata.已拥有英雄.indexOf(hid) < 0) S.gdata.已拥有英雄.push(hid);
+    if (S.gdata.已拥有英雄.indexOf(h.英雄id) < 0) S.gdata.已拥有英雄.push(h.英雄id);
     return h;
   }
   function heroOf(data) {
     var hid = String(data.hero_id || data.name || data.src_hero_id || "");
     for (var i = 0; i < S.gdata.英雄.length; i++)
-      if (!hid || String(S.gdata.英雄[i].id) === hid) return S.gdata.英雄[i];
+      if (!hid || String(S.gdata.英雄[i].id) === hid || String(S.gdata.英雄[i].英雄id) === hid) return S.gdata.英雄[i];
     return null;
   }
   function templateOf(server, action) { return SAMPLES[server + "." + action] || null; }
@@ -776,6 +886,7 @@
 
   // 统一补齐原服公共字段与业务提示，避免个别早返回的 handler 缺字段导致 UI 读取 undefined
   function handle(server, action, data) {
+    normalizeHeroes(S.gdata);
     topUpCurrencies(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;

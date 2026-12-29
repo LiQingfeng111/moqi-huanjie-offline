@@ -5,14 +5,16 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,367,765 B | `369cd15e9e8b35f79ec14b0e31734a0c4444e6d663f4c0a50c45f2baeb43b9d4` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 单机体验货币层 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 358,078,774 B | `ca88860da1f7796337c5308f72547ac1eca8c87746293e491090bb31aa568c95` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层与完整英雄对象结构 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `d0f5694e47f9fd0b78371e9fe10737c252133cd5b7b427c66fa92dbf84c9e669` |
-| `game/tools/build_offline.py` | `5f5db36870e20c47c32de5a09aae3069e12c004255cd0be0ee20f6d77717be8b` |
+| `game/patch/offline-server.js` | `6fd64991a80670eef003d4596977436a6b8a576259c3edb30c93c079c63ce2c8` |
+| `game/tools/build_offline.py` | `ccf29727d672c98986dd6f61d2c463ab7275f0eab8584aef63baa83a4657afc5` |
+| `game/tools/decompile_all.py` | `4da6c1dce1f5d6eef2d9a045e4ba1169fbf407d425505a25739bfdc1b769d77b` |
+| `game/data/asset-index.json` | `1c6683cba2d18a3d946b9df077fbe460abce33c37986832c6157ef9536356bdc` |
 
 ## L0 全量动作真源（原服探测）
 
@@ -30,10 +32,19 @@
 | `game/data/sysdata.json` | `3abc284c5644ee3a877639e0c79531d0de2f40dfac59f12d5139b8c3f80db81f` | 原服 `Index.index` 响应中的 `sysdata`（68 张配置表） |
 | `game/data/initial-state.json` | `ed88dcfc7a5d9fb89b5e725dd77f2770f9fdf1d1a08c479577472811aec146c8` | 原服 `Player.loginChannel` + `Player.entergame` 初始 `gdata` |
 
+## 源码与资源索引
+
+- `game/decompiled/`：原版 9 个 `.jsc` 解密后的完整 JS（4.8 MB，含 2.2 MB 游戏主逻辑 `assets/assets/main/index.js`、Cocos 引擎、FairyGUI、xfxsdk）。
+- `game/data/asset-index.json`：1834 个 APK `assets/` 条目 + 1114 个 Cocos 逻辑资源路径（类型、UUID、import 文件映射）+ 14 个角色 spine 人设目录。
+
 ## 重建命令
 
 ```bash
-python game/tools/build_offline.py
+# 1) 从原版 APK 重新解密全部源码并刷新资源索引（可选）
+python game/tools/decompile_all.py
+
+# 2) 重建离线包（默认从原版 APK 解密；--use-decompiled 使用你改过的 game/decompiled 源码）
+python game/tools/build_offline.py [--use-decompiled]
 # 输出 .local/build/mfkwg-offline-unsigned.apk
 # 再执行 zipalign -p 4 与 apksigner sign（详见 docs/REVERSE-LEDGER.md）
 ```

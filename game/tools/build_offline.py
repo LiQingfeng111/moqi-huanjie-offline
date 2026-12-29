@@ -96,11 +96,19 @@ def patch_tapsdk_dex(dex_bytes):
 
 def main():
     os.makedirs(os.path.dirname(OUT_APK), exist_ok=True)
+    # 默认从原版 APK 解密 index.jsc；传 --use-decompiled 时读取 game/decompiled 中
+    # 用户改过的客户端 JS，实现本地源码级更新与扩展。
+    use_decompiled = "--use-decompiled" in sys.argv
+    decompiled_js = os.path.join(ROOT, "game", "decompiled", "assets", "assets", "main", "index.js")
     with zipfile.ZipFile(SRC_APK, "r") as zin:
         raw = zin.read(TARGET)
         packed = dec(raw, KEY)
         assert packed[:2] == b"\x1f\x8b", "unexpected jsc payload"
         orig_js = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(packed)
+        if use_decompiled:
+            assert os.path.exists(decompiled_js), "run decompile_all.py first"
+            orig_js = open(decompiled_js, "rb").read()
+            print("using decompiled source:", decompiled_js)
 
         sys_txt = open(SYSDATA, "r", encoding="utf-8").read()
         init_txt = open(INITIAL, "r", encoding="utf-8").read()
