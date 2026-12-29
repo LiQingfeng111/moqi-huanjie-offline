@@ -35,17 +35,22 @@
     }
   }
 
-  // 单机测试便利：原服开局背包仅有货币，补 8 张竞技场挑战券、8 张招募单抽券；
-  // 启用原版自带 gdata.资料.白名单=1 测试开关，免去先通关 3-4 才能进竞技场的前置门槛
+  // 单机测试便利：原服开局背包仅有货币，补 8 张竞技场挑战券、8 张招募单抽券、8 个孵化加速道具；
+  // 启用原版自带 gdata.资料.白名单=1 测试开关，免去先通关 3-4 才能进竞技场的前置门槛；
+  // 将普通关卡ID 最低提到 7（只升不降，保留玩家后续推图进度），开放商店街/珍宝阁的 1-5 门槛
   function ensureTestItems(g) {
     if (!g) return;
-    if (g.资料) g.资料.白名单 = 1;
+    if (g.资料) {
+      g.资料.白名单 = 1;
+      if (num(g.资料.普通关卡ID, 1) < 7) g.资料.普通关卡ID = 7;
+    }
     if (!g.背包) return;
     var has = {};
     for (var i = 0; i < g.背包.length; i++)
       if (g.背包[i]["类型"] === "消耗品") has[String(g.背包[i].id)] = true;
     if (!has["8"]) g.背包.push({ id: "8", "类型": "消耗品", "名称": "竞技场挑战券", "数量": 8 });
     if (!has["7"]) g.背包.push({ id: "7", "类型": "消耗品", "名称": "单抽券", "数量": 8 });
+    if (!has["16"]) g.背包.push({ id: "16", "类型": "消耗品", "名称": "孵化加速道具", "数量": 8 });
     // 单机体验层：幼儿园初始未建造，直接开放 1 号床位以便抽到的宝宝可立即孵化
     if (g.魔女幼儿园 && Array.isArray(g.魔女幼儿园.床位) && g.魔女幼儿园.床位.length) {
       if (num(g.魔女幼儿园.阶段) < 1) g.魔女幼儿园.阶段 = 1;
@@ -145,6 +150,16 @@
     for (var j = 0; j < g.背包.length; j++)
       if (String(g.背包[j].id) === String(id)) return g.背包[j];
     return null;
+  }
+  function itemNameOf(id, type) {
+    if (type === "货币" || type === "金币") return String(id) === "3" ? "金币" : (String(id) === "4" ? "虹石" : ("货币" + id));
+    var tables = ["data_物品_道具", "data_物品_货币商品", "data_物品_材料", "data_物品_装备", "data_物品_精魂", "data_物品_宝宝"];
+    for (var t = 0; t < tables.length; t++) {
+      var arr = findTable(tables[t]);
+      for (var j = 0; j < arr.length; j++)
+        if (String(arr[j].id) === String(id)) return arr[j]["物品名称"] || arr[j]["名称"] || ("奖励" + id);
+    }
+    return "奖励" + id;
   }
   function addBag(id, count, type, name) {
     var it = bagItem(id, type);
@@ -871,6 +886,8 @@
       if (S.gdata.已拥有英雄.indexOf(hid) < 0) S.gdata.已拥有英雄.push(hid);
       // UIIcon.showData 对「英雄」奖励调用 CHero.getHerodata(id)，必须返回英雄实例 id
       r.奖励.push({ 类型: "英雄", id: exists ? existing.id : h.id, 名称: h.名称, 数量: 1 });
+      // 客户端「幼儿园培育1名宝宝」悬赏按 统计["孵化角色"] 判定完成
+      bumpCounter("孵化角色", 1);
       var exp = num(b.帐号经验, 1);
       if (exp > 0) { addExp(exp); r.奖励.push({ 类型: "经验", id: "1", 名称: "经验", 数量: exp }); }
       b.状态 = 0;
@@ -1327,11 +1344,19 @@
     r.奖励 = parseReward(t.奖励);
   };
   H["Task.rewardActivity"] = H["Task.rewardSuccess"] = function (d, r) {
+    var want = String(d.task_id || d.id);
     var arr = rows("data_任务_活动"), t = null;
-    for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === String(d.task_id || d.id)) { t = arr[i]; break; }
+    for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === want) { t = arr[i]; break; }
+    // 悬赏任务（新人悬赏/每日悬赏）来自原服 Task.getRewardTaskList 真源 extra，不在 data_任务_活动 表
+    if (!t) {
+      var tpl = templateOf("Task", "getRewardTaskList");
+      var bounties = (tpl && tpl.extra && tpl.extra["任务_悬赏"]) || [];
+      for (i = 0; i < bounties.length; i++) if (String(bounties[i].id) === want) { t = bounties[i]; break; }
+    }
     if (!t) { r.code = -1; r.msg = "数据异常，请联系管理员"; return; }
-    addRewardString(t.奖励);
-    r.奖励 = parseReward(t.奖励);
+    r.奖励 = addRewardString(t.奖励);
+    // 客户端按「领取_任务_活动_<id>」日计数判定该档悬赏是否已领取
+    bumpCounter("领取_任务_活动_" + t.id, 1);
   };
 
   // --- Team ---
@@ -1447,8 +1472,9 @@
         var rp = String(row.获得奖励).split(",");
         if (rp.length >= 3) {
           var rk = rp[0], rid = rp[1], rcnt = num(rp[2]);
-          addBag(rid, rcnt, rk, rk === "货币" ? (rid === "3" ? "金币" : (rid === "4" ? "虹石" : "货币")) : ("奖励" + rid));
-          list.push({ 类型: rk, id: rid, 名称: rk === "货币" ? (rid === "3" ? "金币" : "虹石") : ("奖励" + rid), 数量: rcnt });
+          var rname = itemNameOf(rid, rk);
+          addBag(rid, rcnt, rk, rname);
+          list.push({ 类型: rk, id: rid, 名称: rname, 数量: rcnt });
         }
       } else {
         addBag(3, 100, "货币", "金币");

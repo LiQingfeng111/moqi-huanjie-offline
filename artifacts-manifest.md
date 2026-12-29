@@ -5,13 +5,13 @@
 | 文件 | 分类 | 大小 | SHA-256 | 说明 / 拉回方式 |
 | --- | --- | --- | --- | --- |
 | `魔法祈幻界-1.2.723-com.keiwangai.mfkwg.apk` | L2 | 358,263,951 B | `29f6360386b4b019bf6dc74334c66c535916e379d385a699432940ce7cafc1bb` | 原版安装包，仅本地保留；从用户原始素材复制，不上传远端 |
-| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 359,199,425 B | `9e2b96a5e15851c1b0f31cd6be99ac5d4e3f86db01449bc1b6df33801cbf5d7c` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、全请求自动存档、完整英雄对象结构、原服全功能真源对齐、「点击即完成付费」、竞技场全链路闭环、新手基础阵容与抽卡即入仓库、招募令固定当期 UP、商店列表补齐与莱塔图标/立绘补充 |
+| `.local/build/mfkwg-offline.apk` | L1/L2 构建产物 | 359,199,425 B | `005fb45404de657c1914e87bf3c9977cc669e92d98d1e05ef008c30dcef80287` | 由 `game/tools/build_offline.py` 从原版 APK 重建，含 99999999 体验货币层、全请求自动存档、完整英雄对象结构、原服全功能真源对齐、「点击即完成付费」、竞技场全链路闭环、新手基础阵容与抽卡即入仓库、招募令固定当期 UP、商店列表补齐、悬赏/孵化计数与签到奖励真实名称、莱塔图标/立绘补充、体验层关卡与加速道具门槛放宽 |
 
 ## L0 补丁与构建脚本
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `game/patch/offline-server.js` | `e6db1312f9b5816608be53bab9409f4a0c4cd70fc33012bcfe03226f18e208be` |
+| `game/patch/offline-server.js` | `66b00765f38c20d6aae01e6ada55e043aead3dcfa0d946e7ebb2a85e3f1e6f53` |
 | `game/tools/build_offline.py` | `c750beffdf46b14a9d4d95bb17b4081c938fdaa7538cf2ba02ff4c1f474e1c23` |
 | `game/patch/laita-icon.png` | `438b53ebc3ac28a50fb610c6cb9ecf80d6befb8bd32055a0dd707e0a6697bb8f` |
 | `game/patch/laita-portrait.png` | `79e14147761e02e4d4a5b6cc2120dcf8615c4f44b288be4e76537c1d9c7dd4f9` |
