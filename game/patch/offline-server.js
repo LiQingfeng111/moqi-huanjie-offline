@@ -59,6 +59,16 @@
     ensureStarterHeroes(g);
   }
 
+  // 原服 gdata.英雄 是英雄实例表：同一 英雄id 可拥有多个独立实例（各自唯一 id），
+  // 用于「一键合体」升星（消耗同角色素材增加合体值）与派遣；绝不能按 英雄id 去重。
+  // gdata.已拥有英雄 仅用于头像/图鉴解锁判定（客户端按头像名称比对），按名称去重即可。
+  function addHeroInstance(g, id) {
+    var h = makeHero(id);
+    g.英雄.push(h);
+    if (Array.isArray(g.已拥有英雄) && g.已拥有英雄.indexOf(h.英雄id) < 0)
+      g.已拥有英雄.push(h.英雄id);
+    return h;
+  }
   // 单机体验层：原服开局 gdata.英雄 为空，需走完新手引导抽卡+幼儿园孵化才有第一个角色；
   // 离线单机直接预置新手基础阵容（由 data_字典「新手金币抽卡英雄ID」=1 露丝领衔），
   // 并编入 1/5/6 队，保证进游戏即可在「魔女仓库」看到角色、编队与出战。
@@ -68,10 +78,8 @@
     var ids = [];
     for (var i = 0; i < starter.length; i++) {
       if (!row("data_角色", starter[i]) || !row("data_物品_宝宝", starter[i])) continue;
-      var h = makeHero(starter[i]);
-      g.英雄.push(h);
+      var h = addHeroInstance(g, starter[i]);
       ids.push(h.id);
-      if (Array.isArray(g.已拥有英雄) && g.已拥有英雄.indexOf(h.英雄id) < 0) g.已拥有英雄.push(h.英雄id);
     }
     if (!ids.length) return;
     g.队伍 = Array.isArray(g.队伍) ? g.队伍 : [];
@@ -296,8 +304,8 @@
       rewards.push({ 类型: "宝宝", id: hid, 名称: baby.物品名称, 数量: 1 });
       addBag(hid, 1, "宝宝", baby.物品名称);
       // 单机体验层：抽中即同步登记为英雄，打开「魔女仓库」立刻可见、可直接编队出战；
-      // 背包中的宝宝仍按原服流程保留，可在幼儿园继续孵化。
-      ensureHero(hid);
+      // 每次抽卡都生成独立英雄实例（允许重复角色），背包中的宝宝仍按原服流程保留，可在幼儿园继续孵化。
+      addHeroInstance(S.gdata, hid);
       bumpCounter("召唤角色", 1);
       bumpCounter("获取宝宝", 1);
       bumpCounter("获得" + baby.物品名称, 1);
@@ -466,20 +474,51 @@
     }
     g.英雄 = out;
   }
-  function ensureHero(id) {
-    var hid = String(id);
+  // 按实例 id 精确定位（重复角色不能按 英雄id 模糊匹配）
+  function heroById(hid) {
+    hid = String(hid);
+    if (!hid) return null;
     for (var i = 0; i < S.gdata.英雄.length; i++)
-      if (String(S.gdata.英雄[i].id) === hid || String(S.gdata.英雄[i].英雄id) === hid) return S.gdata.英雄[i];
-    var h = makeHero(hid);
-    S.gdata.英雄.push(h);
-    if (S.gdata.已拥有英雄.indexOf(h.英雄id) < 0) S.gdata.已拥有英雄.push(h.英雄id);
-    return h;
-  }
-  function heroOf(data) {
-    var hid = String(data.hero_id || data.name || data.src_hero_id || "");
-    for (var i = 0; i < S.gdata.英雄.length; i++)
-      if (!hid || String(S.gdata.英雄[i].id) === hid || String(S.gdata.英雄[i].英雄id) === hid) return S.gdata.英雄[i];
+      if (String(S.gdata.英雄[i].id) === hid) return S.gdata.英雄[i];
     return null;
+  }
+  // 建筑挂机只读实例，不凭空造英雄
+  function ensureHero(id) { return heroById(id); }
+  function heroOf(data) {
+    return heroById(data.hero_id || data.name || data.src_hero_id);
+  }
+  function removeHero(h) {
+    if (!h) return;
+    var hid = String(h.id);
+    for (var i = 0; i < S.gdata.英雄.length; i++)
+      if (String(S.gdata.英雄[i].id) === hid) { S.gdata.英雄.splice(i, 1); break; }
+    for (var t = 1; t <= 6; t++) {
+      var team = S.gdata.队伍 && S.gdata.队伍[t];
+      if (!Array.isArray(team)) continue;
+      for (var k = 0; k < team.length; k++) if (String(team[k]) === hid) team[k] = 0;
+    }
+    if (String(S.gdata.资料 && S.gdata.资料.看板娘) === hid) S.gdata.资料.看板娘 = S.gdata.英雄.length ? String(S.gdata.英雄[0].id) : "";
+  }
+  // 原服升星/合体数值真源：data_角色_升星消耗 按 (原生星级, 升星状态) 索引，
+  // 客户端 CHero.getUpStarData(原生星级, 当前星级) 与 UISuccubaSelect.fillChange 均按此取合体值。
+  function upStarRow(origStar, curStar) {
+    var arr = rows("data_角色_升星消耗");
+    for (var i = 0; i < arr.length; i++)
+      if (num(arr[i].原生星级) === num(origStar) && num(arr[i].升星状态) === num(curStar)) return arr[i];
+    return null;
+  }
+  function mixValueOf(h) {
+    var def = row("data_角色", h.英雄id || h.id);
+    var rowData = upStarRow(num(def && def.星级, 1), num(h.星级, 1));
+    return rowData ? num(rowData.合体值) : 0;
+  }
+  function dispatchRewardOf(h) {
+    var def = row("data_角色", h.英雄id || h.id);
+    if (!def) return [];
+    var list = parseReward(num(h.星级, 1) >= 5 ? (def.派遣满星收益 || "") : (def.派遣收益 || ""));
+    for (var i = 0; i < list.length; i++)
+      list[i].名称 = itemNameOf(list[i].id, list[i].类型);
+    return list;
   }
   function templateOf(server, action) { return SAMPLES[server + "." + action] || null; }
   function applyExtra(resp, server, action) {
@@ -708,9 +747,16 @@
   H["Hero.upgradeStar"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
-    var cost = row("data_角色_升星消耗", h.星级);
-    if (cost && !payCost(r, "货币", 3, num((String(cost.消耗 || "").split(",")[1] || 0)))) return;
+    var def = row("data_角色", h.英雄id || h.id);
+    var cost = upStarRow(num(def && def.星级, 1), num(h.星级, 1));
+    if (!cost) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    if (num(h.合体值) < num(cost.升星所需合体值)) { r.code = -1; r.msg = "合体值不足"; return; }
+    var spend = parseReward(String(cost.消耗 || ""))[0];
+    if (spend && !payCost(r, "货币", spend.id, num(spend.数量))) return;
+    var next = upStarRow(num(def && def.星级, 1), num(h.星级, 1) + 1);
     h.星级 = num(h.星级) + 1;
+    h.合体值 = next ? num(next.合体值) : num(h.合体值);
+    r.角色升级 = true;
   };
   H["Hero.upgradeRank"] = function (d, r) { var h = heroOf(d); if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; } h.品阶 = num(h.品阶) + 1; };
   H["Hero.upgradeSkillLevel"] = function (d, r) {
@@ -719,12 +765,53 @@
     h.技能等级 = h.技能等级 || {};
     h.技能等级[d.type || 1] = num(h.技能等级[d.type || 1]) + 1;
   };
-  H["Hero.oneKeyUpLevel"] = H["Hero.oneKeyUpgradeRank"] = H["Hero.oneKeyUpgradeStar"] = function (d, r) {
+  H["Hero.oneKeyUpgradeStar"] = function (d, r) { H["Hero.upgradeStar"](d, r); };
+  H["Hero.oneKeyUpLevel"] = H["Hero.oneKeyUpgradeRank"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
     h.等级 = num(h.等级, 1) + 1;
   };
-  H["Hero.oneKeyMix"] = H["Hero.mix"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
+  // 合体：消耗素材英雄实例累加主英雄合体值（重复角色的核心用途）
+  // 客户端 UISuccubaSelect.refreshUpStarHero 发 mix(hero_id, hero_list)，
+  // 素材合体值 = CHero.getUpStarData(素材配置表星级, 素材当前星级).合体值
+  H["Hero.mix"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    var list = Array.isArray(d.hero_list) ? d.hero_list : [];
+    var gain = 0, used = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = heroById(list[i]);
+      if (!m || String(m.id) === String(h.id) || num(m.锁定) === 1) continue;
+      gain += mixValueOf(m);
+      used.push(m);
+    }
+    if (!used.length) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    for (i = 0; i < used.length; i++) removeHero(used[i]);
+    h.合体值 = num(h.合体值) + gain;
+    r.角色升级 = false;
+  };
+  H["Hero.oneKeyMix"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    var def = row("data_角色", h.英雄id || h.id);
+    var cost = upStarRow(num(def && def.星级, 1), num(h.星级, 1));
+    var target = cost ? num(cost.升星所需合体值) : 0;
+    // 优先消耗同名（同 英雄id）重复实例，其次其他未锁定素材
+    var cand = S.gdata.英雄.filter(function (x) {
+      return x && String(x.id) !== String(h.id) && num(x.锁定) !== 1;
+    }).sort(function (a, b) {
+      return (String(a.英雄id) === String(h.英雄id) ? 0 : 1) - (String(b.英雄id) === String(h.英雄id) ? 0 : 1);
+    });
+    var gain = 0, used = [];
+    for (var i = 0; i < cand.length && num(h.合体值) + gain < target; i++) {
+      gain += mixValueOf(cand[i]);
+      used.push(cand[i]);
+    }
+    if (!used.length) { r.code = -1; r.msg = "合体值已满"; return; }
+    for (i = 0; i < used.length; i++) removeHero(used[i]);
+    h.合体值 = num(h.合体值) + gain;
+    r.角色升级 = false;
+  };
   H["Hero.oneKeyWearEquip"] = H["Hero.wearEquip"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
@@ -748,7 +835,29 @@
     h.锁定 = 0;
   };
   H["Hero.lock"] = function (d, r) { var h = heroOf(d); if (h) h.锁定 = 1; };
-  H["Hero.sell"] = H["Hero.sellBatch"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
+  // 派遣：移除英雄实例并按 data_角色.派遣收益 / 派遣满星收益 发放奖励
+  function sellHeroOne(h, r) {
+    var list = dispatchRewardOf(h);
+    for (var i = 0; i < list.length; i++) r.奖励.push(list[i]);
+    addRewardList(list);
+    removeHero(h);
+  }
+  H["Hero.sell"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    sellHeroOne(h, r);
+  };
+  H["Hero.sellBatch"] = function (d, r) {
+    var list = Array.isArray(d.hero_list) ? d.hero_list : [];
+    var done = 0;
+    for (var i = 0; i < list.length; i++) {
+      var h = heroById(list[i]);
+      if (!h || num(h.锁定) === 1) continue;
+      sellHeroOne(h, r);
+      done++;
+    }
+    if (!done) { r.code = 40005; r.msg = "非法英雄数据"; }
+  };
   H["Hero.interconvert"] = function (d, r) { r.code = 40005; r.msg = "非法英雄数据"; };
   H["Hero.updateFeeling"] = H["Hero.upgradeFeeling"] = H["Hero.setReliabilityTrue"] = function (d, r) {
     var h = heroOf(d);
@@ -879,13 +988,10 @@
       if (!b || num(b.状态) !== 1 || num(b.结束时间, 1) - now() > 0) continue;
       var hid = String(b.宝宝id || (b.魔女数据 && b.魔女数据.英雄id) || "");
       if (!hid) continue;
-      var h = makeHero(hid), exists = false, existing = null;
-      for (var j = 0; j < S.gdata.英雄.length; j++)
-        if (String(S.gdata.英雄[j].英雄id) === hid) { exists = true; existing = S.gdata.英雄[j]; break; }
-      if (!exists) S.gdata.英雄.push(h);
-      if (S.gdata.已拥有英雄.indexOf(hid) < 0) S.gdata.已拥有英雄.push(hid);
+      // 原服每次孵化都生成独立英雄实例，同名角色可重复入库（合体/派遣素材）
+      var h = addHeroInstance(S.gdata, hid);
       // UIIcon.showData 对「英雄」奖励调用 CHero.getHerodata(id)，必须返回英雄实例 id
-      r.奖励.push({ 类型: "英雄", id: exists ? existing.id : h.id, 名称: h.名称, 数量: 1 });
+      r.奖励.push({ 类型: "英雄", id: h.id, 名称: h.名称, 数量: 1 });
       // 客户端「幼儿园培育1名宝宝」悬赏按 统计["孵化角色"] 判定完成
       bumpCounter("孵化角色", 1);
       var exp = num(b.帐号经验, 1);

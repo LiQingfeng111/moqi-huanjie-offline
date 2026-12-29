@@ -20,13 +20,13 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（约 343 MB，SHA-256 `005fb454...80287`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（约 343 MB，SHA-256 `007b50d5...4a51`）。私有仓库需登录 `LiQingfeng111` 账号下载。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
-**首次进入流程**（协议默认已勾选，不要重复点）：
+**首次进入流程**：
 
 1. **只在测试机安装**，不要覆盖装有原版的对照机（详见第 6 节）；签名是本地调试密钥，与官方版不同。
-2. 启动 → 等待加载 → 点击「继续」→ 进入登录页。
+2. 启动 → 等待加载 → 点击「继续」→ 进入登录页。若出现粉色提示箭头，先点左下角橙色协议勾选框（试玩台「切换协议勾选」按钮）再点「继续」。
 3. beta 账号密码登录：`123456` / `123456`（任意账号密码均可，离线不校验）。
 4. 命名角色（如 `yuanzh`）→ 序章剧情 → 右上角「跳过」并确认，即可进入主场景「舍间」。
 5. 版本串显示 `1.2.723.beta.beta` 即代表单机补丁已生效；金币/虹石显示 `9999万` 即体验层生效。
