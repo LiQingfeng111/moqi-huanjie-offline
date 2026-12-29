@@ -83,7 +83,7 @@
   - 伙伴列表 15 个角色中 14 个头像正常显示，星级与定位正确；
   - 角色详情（如「凯特」）显示名字、完整 spine 立绘与 Q 版、等级 1/60、生命 165/攻击 54/防御 39/敏捷 4、资质系数 28.8/23.7/21.3/20.4、战力 155、技能「回天剑舞」「破甲之刃」及描述；全程无 JS 异常；
   - 190/190 动作全量回归通过（0 异常）。
-- **原版资源限制**：15 号「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版本身缺失），列表卡片显示空占位，其详情/技能/数值正常。
+- **莱塔缺图根因与补齐**：`game/data/asset-index.json` 检索「莱塔」仅命中两条视频（`video/15莱塔毒箭蛙视频`、`video/15莱塔毒箭蛙视频反转`）；FairyGUI `ui/魔女资源` 包（`assets/assets/resources/native/eb/ebf785ac-ff73-4b7c-b9e2-c96ed53ac9e1.bin`，20,978 B）内枚举中文字符串仅有 1~14 号角色图标，无 `15莱塔箭毒蛙魔女图标`；而 `data_角色` id=15 配置完整。因此这是**原版 APK 1.2.723 自身素材漏做/漏打包**，不是复刻遗漏。离线版从原版自带视频 `assets/assets/resources/native/c1/c12d5103-e78b-4fb2-9676-408bc7ea6296.mp4` 抽帧、裁剪 `(200,220,820,1020)` 并缩放为 160×200，加柔和边缘渐隐生成 `game/patch/laita-icon.png`；`build_offline.py` 将其写入 `assets/assets/resources/laita_icon.png`；`offline-server.js` 的 `installLaitaIcon()` hook `fgui.UIPackage.getItemURL`，拦截 `15莱塔箭毒蛙*` 并注入 `fgui.PackageItem`（SpriteFrame 160×200）。Cocos 2.4 JSB 下 `cc.textureCache.addImage`、`Image` data URL、`cc.url.raw`、`cc.loader.load(path, cc.Texture2D, cb)` 均不可用，最终采用 `cc.loader.load(path, callback)` 不带类型参数并在 hook 安装时预加载，实机日志 `[offline-laita] sprite frame ready via assets/resources/laita_icon.png`，伙伴页头像正常显示。
 
 ## 8. 原版 vs 离线全功能对照与整改（2026-12-29）
 
@@ -92,3 +92,11 @@
 - **整改范围**：`game/patch/offline-server.js` 统一对所有响应调用 `applyExtra` 补齐原服字段；移除无根据的 `list/info/data` 兜底；按真源重写 14 类业务状态机与条件码（签到、装备强化石、背包扩容、幼儿园加速、邮件、公会、竞技场、挂机/巡逻、温泉、迷宫、商城刷新、月卡/实名、英雄条件校验）；修复错误码串台与模板 msg 覆盖状态机 msg 的问题。
 - **量化结果**：影子对照 201 步完全一致 54 → **107**，离线误报 8 → **0**，真源 code0 模板 98 → **128**；190/190 自动化回归 0 异常。剩余差异均为第 4 节有意差异、良性额外字段、原服主动推送或随机抽卡参数差异，逐项登记在 `docs/DIFF-MATRIX.md`。
 - **工具入仓**：`game/tools/shadow_probe.py`、`shadow_diff.js`、`diff_actions.js`、`harness.js` 全部纳入 L0，可随时复现双端对照。
+
+## 9. 竞技场与队伍链路审计与修复
+
+- **客户端真实调用链**（`game/decompiled/assets/assets/main/index.js`）：
+  `UIPvpMain` → `Pvp.getRank` → `Pvp.getOpponent` → 点击挑战 → `Team.getTeam(opponent_id, team_no)` 取对手防守阵容 → `UIFormSetting` 保存防守/进攻队伍 → `Team.setup_save` 且 `data === "pvp"` → `CPvp.challenge` → 战斗结束 `CPvp.fightResult("win"/"lose", ...)` → `UIFightWin.beginPvpAni` 读 `新积分 - 原积分` 与 `奖励[0].数量`；`UIPvpRecord` 读 `t.list`。
+- **关键事实**：`CTeam.getTeamData(e)`（`index.js:8341`）直接读 `gdata.队伍[e]`；`data_字典` 中 `防守队伍序号=5`、`攻击队伍序号=6`，严禁 `no - 1`。`UIFightMain.showPos`（`index.js:65731`）用 `xfx.createClass("Hero" + C.英雄id, ...)`，要求 `C` 是完整英雄对象数组。
+- **修复项**（`game/patch/offline-server.js`）：`bumpCounter`/`counterAdd` 支持正负增量；`ensureTestItems` 置 `资料.白名单=1` 并补 8 张挑战券；`pvpOpponent`/`pvpGradeOf` 从真源样本与 `data_竞技场` 取对手与段位；重写 `Team.getTeam`/`Team.setup_save`/`Pvp.challenge`/`Pvp.fightResult`/`Pvp.getRecord`/`Pvp.exchange`/`Pvp.buyPvpTimesByDiamond`/`Pvp.exchangePvpTimesByTicket`。
+- **验证**：离线脚本 `.local/verify/pvp_flow_test.js` 11/11 PASS；实机 `emulator-5556` 验证排行、挑战名单、挑战券补充、进攻阵容设置、挑战与战斗结算（胜/负）、挑战记录、商店兑换全链路无 JS 异常，不再出现 `this.classStorage[e] is not a constructor`；190/190 回归 0 异常。

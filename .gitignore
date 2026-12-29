@@ -4,6 +4,8 @@ build/
 .rea-doctor.json
 *.log
 *.tmp
+__pycache__/
+*.pyc
 
 # L2: non-rebuildable large binaries (see artifacts-manifest.md)
 *.apk

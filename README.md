@@ -20,7 +20,7 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `99846d30...5036a`）。私有仓库需登录 `LiQingfeng111` 账号下载。
+- 下载地址：[`v1.2.723-offline` Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline/mfkwg-offline.apk)（342 MB，SHA-256 `64cb8424...21d5`）。私有仓库需登录 `LiQingfeng111` 账号下载。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**（协议默认已勾选，不要重复点）：
@@ -70,7 +70,9 @@ python game/tools/play_server.py
 
 已用 **原服影子玩家（独立随机账号，201 步真实开局 + 190 个 `wsSend` 全量动作，响应按 `server`/`action` 严格匹配）** 逐字段对照离线单机版，并修复所有可修复的行为差异。完整矩阵、量化结果与复现命令见 [`docs/DIFF-MATRIX.md`](docs/DIFF-MATRIX.md)。
 
-已实现本地闭环并按原服条件码对齐的主要玩法：公会创建与管理、竞技场对手/排行/挑战结算、放置挂机与温泉招待、野外巡逻、幼儿园育成与加速、装备强化与英雄进阶、晶石迷宫状态/魂灵行商/公会支援、商城限购与刷新、任务/签到/邮件/好友、充值/月卡模拟订单。
+已实现本地闭环并按原服条件码对齐的主要玩法：公会创建与管理、**竞技场全链路（排行、对手、进攻阵容设置、挑战与胜负结算、积分/竞技币、挑战记录、商店兑换、虹石/挑战券补充次数）**、放置挂机与温泉招待、野外巡逻、幼儿园育成与加速、装备强化与英雄进阶、晶石迷宫状态/魂灵行商/公会支援、商城限购与刷新、任务/签到/邮件/好友、充值/月卡点击即完成付费。
+
+竞技场从新号可直接体验：测试层开启原版白名单开关 `资料.白名单=1`（免去通关 3-4 的前置）、每日次数 8 次并补 8 张「竞技场挑战券」。
 
 ### 单机模式有意差异（非缺陷）
 
@@ -83,7 +85,7 @@ python game/tools/play_server.py
 ### 已知限制
 
 - `classes2.dex` 中屏蔽 TapSDK 的补丁基于绝对偏移 `0x0C4478`，换版本会失效。
-- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版资源本身缺失），列表卡片显示空占位；其详情、技能与数值正常。
+- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中本来就没有头像图标（原版 APK 1.2.723 自身漏打包，仅带两条莱塔视频）；离线版已从原版视频帧裁制补充 `game/patch/laita-icon.png` 并注入 FairyGUI，伙伴页头像正常显示。原版详情、技能与数值完整。
 - 若发现某入口提示与原版不一致，请按 `docs/PLAYTEST-GUIDE.md` 第 7 节反馈。
 
 ---
@@ -92,7 +94,8 @@ python game/tools/play_server.py
 
 | 路径 | 层级 | 说明 |
 | --- | --- | --- |
-| `game/patch/offline-server.js` | L0 | 离线服务端核心补丁、状态机、存档、货币体验层 |
+| `game/patch/offline-server.js` | L0 | 离线服务端核心补丁、状态机、存档、货币体验层、竞技场闭环、莱塔图标注入 |
+| `game/patch/laita-icon.png` | L0 | 从原版莱塔视频帧裁制的 160×200 补充头像，随包写入 `assets/assets/resources/laita_icon.png` |
 | `game/tools/build_offline.py` | L0 | 解密/注入/XXTEA 回写/DEX patch/重建 APK |
 | `game/tools/decompile_all.py` | L0 | 一键解密原版全部 `.jsc` 并生成资源索引 |
 | `game/tools/extract_actions.py`, `probe_server.py`, `gen_action_*.py` | L0 | 动作提取、原服探测、规则与模板生成 |

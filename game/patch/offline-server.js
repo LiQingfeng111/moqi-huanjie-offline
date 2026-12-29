@@ -35,6 +35,17 @@
     }
   }
 
+  // 单机测试便利：原服开局背包仅有货币，补 8 张竞技场挑战券以便直接体验「挑战券补充次数」；
+  // 启用原版自带 gdata.资料.白名单=1 测试开关，免去先通关 3-4 才能进竞技场的前置门槛
+  function ensureTestItems(g) {
+    if (!g) return;
+    if (g.资料) g.资料.白名单 = 1;
+    if (!g.背包) return;
+    for (var i = 0; i < g.背包.length; i++)
+      if (String(g.背包[i].id) === "8" && g.背包[i]["类型"] === "消耗品") return;
+    g.背包.push({ id: "8", "类型": "消耗品", "名称": "竞技场挑战券", "数量": 8 });
+  }
+
   function loadState() {
     try {
       var raw = (typeof cc !== "undefined" && cc.sys && cc.sys.localStorage) ? cc.sys.localStorage.getItem(SAVE_KEY) : null;
@@ -769,11 +780,29 @@
   };
 
   // --- PayShop（单机点击即完成付费：立即生成已发货订单、发奖、累计积分与月卡权益）---
-  function bumpCounter(title) {
+  function bumpCounter(title, delta) {
     var g = S.gdata;
+    var d = num(delta, 1);
     var c = g.统计[title] || { 总计: 0, 月: 0, 周: 0, 日: 0 };
-    c.总计 = num(c.总计) + 1; c.月 = num(c.月) + 1; c.周 = num(c.周) + 1; c.日 = num(c.日) + 1;
+    c.总计 = num(c.总计) + d; c.月 = num(c.月) + d; c.周 = num(c.周) + d; c.日 = num(c.日) + d;
     g.统计[title] = c;
+  }
+  function counterAdd(title, delta) { bumpCounter(title, delta); }
+  // 原服影子玩家 Pvp.getOpponent 真源：按对手 id 取对手资料与英雄阵容
+  function pvpOpponent(id) {
+    var t = templateOf("Pvp", "getOpponent");
+    var list = t && t.extra && t.extra.list ? t.extra.list : [];
+    for (var i = 0; i < list.length; i++)
+      if (list[i] && list[i]["资料"] && String(list[i]["资料"].id) === String(id)) return list[i];
+    return null;
+  }
+  function pvpGradeOf(score) {
+    var tbl = rows("data_竞技场");
+    for (var i = 0; i < tbl.length; i++) {
+      var lo = num(tbl[i]["分数段下限"], -1), hi = num(tbl[i]["分数段上限"], -1);
+      if (lo >= 0 && hi >= 0 && score >= lo && score <= hi) return tbl[i];
+    }
+    return null;
   }
   function rewardName(kind, id) {
     if (kind === "货币") return String(id) === "3" ? "金币" : String(id) === "4" ? "虹石" : ("货币" + id);
@@ -939,35 +968,95 @@
   };
   H["Player.clearAccount"] = function (d, r) { if (!r.礼包列表) r.礼包列表 = listField("gift_list", []); };
 
-  // --- Pvp（设置队伍后可挑战，未设置时返回原服条件码）---
-  H["Pvp.getOpponent"] = H["Pvp.getRank"] = H["Pvp.getRecord"] = function (d, r) {};
+  // --- Pvp（按客户端真实调用链：对面阵容 -> 设置攻击队伍 -> 挑战 -> 结算 -> 记录/商店/补充次数）---
+  H["Pvp.getOpponent"] = H["Pvp.getRank"] = function (d, r) {};
+  H["Pvp.getRecord"] = function (d, r) { r.list = clone(X.pvp_records || []); };
   H["Pvp.challenge"] = function (d, r) {
-    var t = S.gdata.队伍 || [];
+    var c = S.gdata.统计["竞技场次数"] || { 日: 0 };
+    if (num(c.日) < 1) { r.code = -1; r.msg = "挑战次数不足"; return; }
+    // 客户端 CTeam.getTeamData(e) 直接以 gdata.队伍[e] 索引：攻击队伍序号=6、防守队伍序号=5
+    var attackNo = num((row("data_字典", 36, "id") || {}).dict_value, 6);
+    var team = (S.gdata.队伍 || [])[attackNo] || [];
     var has = false;
-    for (var i = 0; i < t.length; i++) if (t[i] && t[i].length) { has = true; break; }
+    for (var i = 0; i < team.length; i++) if (team[i] && num(team[i]) > 0) { has = true; break; }
     if (!has) { r.code = -1; r.msg = "请先设置挑战队伍"; return; }
-    X.pvp_challenge = { challenger: d.challenger || S.gdata.资料.id, defender: d.defender, 开始时间: now() };
+    counterAdd("竞技场次数", -1);
+    var tid = String("PVP" + now() + rand(100000));
+    X.pvp_challenge = {
+      taskid: tid, challenger: d.challenger || S.gdata.资料.id,
+      defender: d.defender, 开始时间: now()
+    };
+    r.taskid = tid;
     if (!r.pvp_list) r.pvp_list = listField("pvp_list", rows("data_竞技场_机器人_站位"));
   };
   H["Pvp.fightResult"] = function (d, r) {
     if (!X.pvp_challenge) { r.code = -1; r.msg = "没有进行中的竞技场"; return; }
+    var ch = X.pvp_challenge;
     X.pvp_challenge = null;
-    var win = num(d.result) === 1;
-    S.gdata.资料.竞技场积分 = num(S.gdata.资料.竞技场积分) + (win ? 3 : 1);
-    addBag(1, win ? 10 : 5, "货币", "竞技币");
+    var win = String(d.result) === "win" || num(d.result) === 1;
+    var p = S.gdata.资料;
+    var oldScore = num(p.竞技场积分);
+    var grade = pvpGradeOf(oldScore);
+    var addScore = win ? num((grade && grade["每场胜利获得积分"]) || 16, 16) : 0;
+    var coinStr = win ? ((grade && grade["每场胜利获得竞技币"]) || "货币,1,2")
+                      : ((grade && grade["失败获得竞技币"]) || "货币,1,1");
+    var cp = String(coinStr).split(",");
+    var coinCnt = num(cp[2], win ? 2 : 1);
+    var newScore = oldScore + addScore;
+    p.竞技场积分 = newScore;
+    var ng = pvpGradeOf(newScore);
+    if (ng && ng.段位) p.竞技场段位 = ng.段位;
+    addBag(1, coinCnt, "货币", "竞技币");
+    // UIFightWin.beginPvpAni 直接读 原积分/新积分/奖励[0].数量
+    r.原积分 = oldScore;
+    r.新积分 = newScore;
+    r.奖励 = [{ 类型: "货币", id: "1", 名称: "竞技币", 数量: coinCnt }];
+    r.taskid = d.taskid || ch.taskid;
+    var opp = pvpOpponent(ch.defender) || {};
+    X.pvp_records = X.pvp_records || [];
+    X.pvp_records.unshift({
+      challenger: ch.challenger, defender: ch.defender,
+      challenger_data: { 资料: clone(p), 英雄: clone(S.gdata.英雄 || []) },
+      defender_data: {
+        资料: clone(opp["资料"] || { id: ch.defender, 名字: "对手", 头像: "1", 竞技场积分: newScore }),
+        英雄: clone(opp["英雄"] || [])
+      },
+      result: win ? "win" : "lose", fight_time: now()
+    });
+    if (X.pvp_records.length > 50) X.pvp_records.length = 50;
   };
   H["Pvp.exchange"] = function (d, r) {
     var it = row("data_竞技场_商店", d.id);
     if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
-    var price = String(it.价格 || "").split(",");
-    if (!payCost(r, "货币", price[1] || 1, num(price[2]))) return;
-    addRewardString(it.物品);
+    var cnt = Math.max(1, num(d.count, 1));
+    X.pvp_exchanged = X.pvp_exchanged || {};
+    var bought = num(X.pvp_exchanged[String(d.id)], 0);
+    if (bought + cnt > num(it["限购数量"], 1)) { r.code = -1; r.msg = "兑换次数已达上限"; return; }
+    var price = String(it["价格"] || "").split(",");
+    if (!payCost(r, "货币", price[1] || 1, num(price[2]) * cnt)) return;
+    X.pvp_exchanged[String(d.id)] = bought + cnt;
+    var list = parseReward(it["物品"]);
+    for (var j = 0; j < list.length; j++) list[j]["数量"] = num(list[j]["数量"]) * cnt;
+    addRewardList(list);
+    r.奖励 = list;
   };
   H["Pvp.buyPvpTimes"] = H["Pvp.buyPvpTimesByDiamond"] = function (d, r) {
-    if (!payCost(r, "货币", 4, 50)) { r.code = -1; r.msg = "不足"; return; }
+    var used = num((S.gdata.统计["竞技场虹石补充次数"] || {}).日, 0);
+    if (used >= 16) { r.code = -1; r.msg = "今日虹石补充次数已达上限"; return; }
+    var dict = row("data_字典", 21, "id");
+    var prices = dict ? String(dict.dict_value).split(",") : ["10"];
+    var cost = num(prices[Math.min(used, prices.length - 1)], 10);
+    if (!payCost(r, "货币", 4, cost)) { r.code = -1; r.msg = "不足"; return; }
+    bumpCounter("竞技场虹石补充次数", 1);
+    counterAdd("竞技场次数", 1);
   };
   H["Pvp.exchangePvpTimes"] = H["Pvp.exchangePvpTimesByTicket"] = function (d, r) {
-    r.code = -1; r.msg = "竞技场挑战券不足";
+    var cnt = Math.max(1, num(d.count, 1));
+    var used = num((S.gdata.统计["竞技场券补充次数"] || {}).日, 0);
+    if (used + cnt > 8) { r.code = -1; r.msg = "竞技场挑战券不足"; return; }
+    if (!payCost(r, "消耗品", 8, cnt)) { r.code = -1; r.msg = "竞技场挑战券不足"; return; }
+    bumpCounter("竞技场券补充次数", cnt);
+    counterAdd("竞技场次数", cnt);
   };
 
   // --- Shop ---
@@ -1013,14 +1102,33 @@
 
   // --- Team ---
   H["Team.getTeam"] = function (d, r) {
-    // 客户端读取 e.data（对手防守队伍）用于开启 PVP 阵容设置
-    r.data = clone((S.gdata.队伍 || [])[num(d.team_no, 1) - 1] || []);
+    // 客户端只在竞技场调用：把 e.data 直接作为 xfx.Main.pvp_data，
+    // UIFightMain.showPos 按位置读 _[i].英雄id 创建 Hero<id> 战斗单位，
+    // 因此必须返回对手防守英雄的完整数据对象数组（按队伍位置 0..4 排布）。
+    var opp = pvpOpponent(d.opponent_id);
+    if (!opp || !opp["英雄"]) { r.data = null; return; }
+    var byInst = {};
+    for (var i = 0; i < opp["英雄"].length; i++) {
+      var h = opp["英雄"][i];
+      if (h && h.id) byInst[String(h.id)] = h;
+    }
+    var team = opp["队伍"] || {};
+    var out = [null, null, null, null, null];
+    for (var k = 0; k < 5; k++) {
+      var inst = team[String(k)];
+      if (inst && byInst[String(inst)]) out[k] = clone(byInst[String(inst)]);
+    }
+    if (!out.some(function (x) { return !!x; })) {
+      for (var j = 0; j < Math.min(5, opp["英雄"].length); j++) out[j] = clone(opp["英雄"][j]);
+    }
+    r.data = out;
   };
   H["Team.save"] = function (d, r) {};
   H["Team.setup"] = H["Team.setup_save"] = function (d, r) {
-    var no = num(d.team_no || d.no, 1);
+    // CTeam.getTeamData(e) 直接读 gdata.队伍[e]，队伍编号不作 -1 偏移
+    var no = num(d.team_no !== undefined ? d.team_no : d.no, 1);
     S.gdata.队伍 = S.gdata.队伍 || [];
-    S.gdata.队伍[no - 1] = d.team || [];
+    S.gdata.队伍[no] = d.team || [];
   };
 
   function handleInner(server, action, data) {
@@ -1169,9 +1277,11 @@
   function handle(server, action, data) {
     normalizeHeroes(S.gdata);
     topUpCurrencies(S.gdata);
+    ensureTestItems(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
     topUpCurrencies(S.gdata);
+    ensureTestItems(S.gdata);
     if (resp.gdata) resp.gdata = clone(S.gdata);
     var t = templateOf(server, action);
     if (resp.code !== 0 && resp.msg === undefined && t && t.msg) resp.msg = t.msg;
@@ -1310,9 +1420,83 @@
       wrapped.__offlineWrapped = true;
       xfx.init = wrapped;
     }
+    installLaitaIcon();
     console.log("[offline-server] installed, sysdata tables=" + (SYSDATA ? Object.keys(SYSDATA).length : 0)
       + ", getPF=" + (xfx.GSys && xfx.GSys.getPF ? xfx.GSys.getPF() : "missing")
       + ", getChannel=" + (xfx.GSys && xfx.GSys.getChannel ? xfx.GSys.getChannel() : "missing"));
+    return true;
+  }
+  // 原版 1.2.723 的 FairyGUI「魔女资源」包只内置 1~14 号角色图像；15 号「莱塔」在
+  // data_角色 有配置且有 video/15莱塔毒箭蛙视频，但原版未制作任何 FairyGUI 图标。
+  // 单机版用原版视频帧裁制的补充图标动态注入，避免角色卡片空占位。
+  var _laitaHooked = false;
+  function installLaitaIcon() {
+    if (_laitaHooked) return true;
+    if (typeof fgui === "undefined" || !fgui.UIPackage || typeof cc === "undefined" || !cc.SpriteFrame) return false;
+    _laitaHooked = true;
+    var sf = null;
+    var injected = [];
+    function makeFrame() {
+      if (sf) return sf;
+      // 通过 Cocos loader 从 APK assets 读取（JSB 的 Image 不支持 data:image/base64，
+      // cc.url.raw 在 2.4 已废弃返回空串），按候选路径逐个尝试
+      var paths = [
+        "assets/resources/laita_icon.png",
+        "assets/assets/resources/laita_icon.png",
+        "resources/laita_icon.png"
+      ];
+      function tryLoad(i) {
+        if (i >= paths.length || sf) return;
+        try {
+          cc.loader.load(paths[i], function (err, asset) {
+            if (!err && asset) {
+              try {
+                var tex = asset;
+                if (!(typeof cc.Texture2D === "function" && asset instanceof cc.Texture2D)) {
+                  tex = new cc.Texture2D();
+                  tex.initWithElement(asset);
+                  tex.handleLoadedTexture();
+                }
+                sf = new cc.SpriteFrame(tex);
+                if (cc.Size) sf._contentSize = new cc.Size(160, 200);
+                refreshLaitaItems();
+              } catch (e2) { console.error("[offline-laita] make SpriteFrame " + e2); }
+            } else tryLoad(i + 1);
+          });
+        } catch (e) { tryLoad(i + 1); }
+      }
+      tryLoad(0);
+      return null;
+    }
+    function refreshLaitaItems() {
+      for (var i = 0; i < injected.length; i++) injected[i].asset = makeFrame();
+    }
+    function injectItem(pkg, name) {
+      if (pkg._itemsByName[name]) return pkg._itemsByName[name];
+      var id = "_lt" + injected.length;
+      var it = Object.create(fgui.PackageItem.prototype);
+      fgui.PackageItem.call(it);
+      it.owner = pkg; it.id = id; it.name = name; it.file = "";
+      it.type = fgui.PackageItemType.Image;
+      it.objectType = fgui.ObjectType.Image;
+      it.width = 160; it.height = 200;
+      it.decoded = true;
+      it.asset = makeFrame();
+      pkg._itemsByName[name] = it;
+      pkg._itemsById[id] = it;
+      injected.push(it);
+      return it;
+    }
+    var origGetItemURL = fgui.UIPackage.getItemURL;
+    fgui.UIPackage.getItemURL = function (pkgName, itemName) {
+      if (typeof itemName === "string" && itemName.indexOf("15莱塔箭毒蛙") === 0) {
+        var pkg = fgui.UIPackage.getByName(pkgName);
+        if (pkg) injectItem(pkg, itemName);
+      }
+      return origGetItemURL.call(this, pkgName, itemName);
+    };
+    makeFrame(); // 启动即预加载，确保进入角色列表前 SpriteFrame 已就绪
+    console.log("[offline-laita] icon hook installed");
     return true;
   }
   if (!install()) {

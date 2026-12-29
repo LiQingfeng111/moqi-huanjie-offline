@@ -38,7 +38,7 @@
 | 幼儿园加速 | 无加速道具仍成功 | 按孵化加速道具 `16` 与床位校验，缺失返回 `40006 非法使用道具` |
 | 邮件 | 对不存在的邮件 id 静默成功 | 按 `mail_list` 校验，返回 `-1 没有此邮件` / `-1 邮件奖励已领取` |
 | 公会 | 未建会时 `Guild.create`/`getInfo` 等无条件成功或串台 | 未建会按真源返回条件码；`Guild.create` 真正创建公会、写入 `资料.公会id/公会名称`，建会后可改名/宣言/设置/退出，并联动迷宫公会支援 |
-| 竞技场 | `Pvp.challenge` 无条件成功、`fightResult` 固定报挑战券不足 | 未设置挑战队伍返回 `-1 请先设置挑战队伍`；挑战后 `fightResult` 正常结算积分与竞技币；`getOpponent`/`getRank`/`getRecord` 返回真源对手与排行 |
+| 竞技场 | `Pvp.challenge` 无条件成功、`fightResult` 固定报挑战券不足；队伍索引 `no-1` 与客户端 `gdata.队伍[e]` 错位；`Team.getTeam` 返回 id 导致战斗创建 `Hero` 报错；结算缺 `原积分`/`新积分`/`奖励[0].数量`；挑战记录缺 `list` | 按字典 `攻击队伍序号=6` / `防守队伍序号=5` 直接索引 `gdata.队伍[no]`；`Team.getTeam` 按对手 `队伍` 实例 id 映射回 `opp["英雄"]` 完整英雄对象数组；`Pvp.challenge` 校验并扣 `竞技场次数`、生成 `taskid`；`Pvp.fightResult` 支持 `"win"`/`"lose"` 并按 `data_竞技场` 计算积分与竞技币；`Pvp.getRecord` 返回 `list`；`Pvp.exchange` 支持数量/限购；虹石与挑战券补充次数按字典递增并消耗 `消耗品 id=8`；测试层置 `资料.白名单=1` 并补 8 张挑战券以直接体验 |
 | 挂机与巡逻 | `Idle.*`/`Patrol.*` 一律 40005 或串台 | 派遣英雄去重校验（`只能放置不同的角色`）、地区校验、按实际派遣状态结算；`Idle.update`/`callback` 未派遣返回 code=0、`Idle.reward` 返回 `该区域尚未挂机` |
 | 商城与任务 | `Shop.buyItem`/`refresh`、`Task.oneKeyRewardActivity` 提示与原服不符 | 按商品表与限购校验；`refresh` 消耗返回 `40004 道具数量不足`；活动奖励无可领项按真源返回 `-1 暂无可领取的活动奖励` |
 | 温泉招待 | 未招待时 40005 / 串台 | `hotSpringInvite` 校验英雄（40005 非法英雄数据），`hotSpringAdvanced*`/`hotSpringReward` 未招待返回 `-1 当前没有英雄在温泉招待中` |
@@ -62,7 +62,7 @@
 - **多返回良性字段（42 项）**：离线状态机为可玩性额外返回 `gate_info`、`建筑`、`friend_lately_list`、`guild_history`、`maze_*` 等字段，原服在对应测试条件下未返回；客户端按字段名读取，多余字段不改变 UI 表现。
 - **原服主动推送（对照标记 `_pushes`）**：原服在少数响应中夹带服务端推送消息，对照脚本记录为 `_pushes`，离线版无推送、改为本地状态同步。
 - **条件放宽（44 项）**：除第 4 节有意差异外，主要是随机抽卡导致两账号英雄集合不同、探测使用通用参数（如 `hero_id=1`、`guild_id=1`）触发原服参数校验；离线版对合法 UI 操作均能返回正确结果，190/190 回归 0 异常。
-- **原版资源限制**：15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无头像图标，原版本身缺失，列表卡片显示空占位；详情/技能/数值正常。
+- **原版资源限制与单机补齐**：15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无头像图标（`asset-index.json` 中仅命中两条莱塔视频，FGUI 包二进制内仅有 1~14 号角色图标），属原版 APK 1.2.723 自身漏打包；离线版从原版自带 `video/15莱塔毒箭蛙视频` 抽帧裁制 `game/patch/laita-icon.png`（160×200），随包写入 `assets/assets/resources/laita_icon.png` 并 hook `fgui.UIPackage.getItemURL` 动态注入，实机伙伴页头像已正常显示；详情/技能/数值原版即完整。
 
 ## 6. 复现命令
 

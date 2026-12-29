@@ -52,7 +52,7 @@
 | 英雄/装备 | 伙伴 → 角色 / 装备 | `Hero.*`, `Equip.*`, `Team.*` |
 | 幼儿园 | 舍间 → 魔女幼儿园 | `Kindergarten.extend/upgrade/train/baobaoGrowup/unlock/useSpeedItem` |
 | 晶石迷宫 | 冒险 → 晶石迷宫 | `Maze.getinfo`, `Maze.search`, `Maze.chooseRoute`, `Maze.synthesis`, `Maze.battleResult` |
-| 竞技场 | 冒险/龙车 → 竞技场 | `Pvp.getOpponent`, `Pvp.challenge`, `Pvp.fightResult`, `Pvp.exchange*` |
+| 竞技场 | 冒险/龙车 → 竞技场；排行 → 选对手 → 挑战 → 设置进攻队伍 → 开战 → 结算/记录/兑换 | `Pvp.getRank`, `Pvp.getOpponent`, `Team.getTeam`, `Team.setup_save`, `Pvp.challenge`, `Pvp.fightResult`, `Pvp.getRecord`, `Pvp.exchange`, `Pvp.buyPvpTimesByDiamond`, `Pvp.exchangePvpTimesByTicket` |
 | 公会 | 龙车 → 公会 | `Guild.list`, `Guild.create`, `Guild.apply`, `Guild.getInfo`, `Guild.*` |
 | 任务/签到/邮件/好友 | 主场景侧栏 | `Task.*`, `Activity.Sign`, `Mail.*`, `Friend.*` |
 
@@ -71,7 +71,7 @@
 ### 已知限制
 
 - `classes2.dex` 中屏蔽 TapSDK 的补丁基于绝对偏移 `0x0C4478`，换版本会失效。
-- 15 号角色「莱塔」在 FairyGUI `魔女资源` 包中无对应头像图标（原版本身缺失），列表卡片为空占位；其余角色头像、立绘、名字、属性、资质与技能正常。
+- 15 号角色「莱塔」在原版 FairyGUI `魔女资源` 包中就没有头像图标（原版 APK 自身漏打包，仅带两条莱塔视频）；离线版已从原版视频帧裁制补充 `game/patch/laita-icon.png` 并注入 FairyGUI，伙伴页头像正常显示。其余角色头像、立绘、名字、属性、资质与技能正常。
 - 若发现某入口提示与原版不一致，请按第 7 节反馈。
 
 ## 6. 存档与重置
