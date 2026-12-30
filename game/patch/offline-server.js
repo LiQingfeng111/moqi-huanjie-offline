@@ -59,6 +59,43 @@
     ensureStarterHeroes(g);
   }
 
+  // 客户端 xfx.Main.beginerIsDone(title) 以 gdata.引导[t].title 判断引导章节是否完成，
+  // 约 40 个关卡（含主线第一关 id=3）在 checkbeginer 中要求指定章节已完成，否则
+  // CFightWithRound.start 会跳过 beginFight() 并等待引导脚本推进，表现为「无敌人、计时不走」。
+  // 跳过引导后按 GuideScript.script 真源章节名补齐引导完成标记，并兼容旧存档的字符串项。
+  var GUIDE_TITLES = [
+    "序章第一部分", "序章第二部分", "序章第三部分", "序章第四部分",
+    "第一章第一部分", "第一章第二部分", "第一章第三部分", "第一章第四部分", "第一章第五部分",
+    "第一章第六部分", "第一章第七部分", "第一章第八部分", "第一章第九部分", "第一章第十部分",
+    "第一章第十一部分", "第一章第十二部分", "第一章第十三部分",
+    "第二章第一部分", "第二章第二部分", "第二章第三部分", "第二章第四部分", "第二章第五部分",
+    "第二章第六部分", "第二章第七部分", "第二章第八部分", "第二章第九部分", "第二章第十部分", "第二章第十一部分",
+    "第三章第一部分", "第三章第二部分", "第三章第三部分", "第三章第四部分", "第三章第五部分",
+    "第三章第六部分", "第三章第七部分", "第三章第八部分", "第三章第九部分", "第三章第十部分",
+    "第三章第十一部分", "第三章第十二部分",
+    "第四章第一部分", "第四章第二部分", "第四章第三部分", "第四章第四部分", "第四章第五部分",
+    "第四章第六部分", "第四章第七部分", "第四章第八部分", "第四章第九部分", "第四章第十部分",
+    "第四章第十一部分", "第四章第十二部分",
+    "新手引导3", "幼儿园扩建",
+    "汉服姐姐1", "汉服姐姐2", "汉服姐姐3", "小胖子1", "小胖子2", "小胖子3",
+    "老奶奶1", "老奶奶2", "老奶奶3", "老爷爷1", "老爷爷2", "老爷爷3",
+    "卫兵1", "卫兵2", "卫兵3", "修女1", "修女2", "修女3"
+  ];
+  function ensureGuideFlags(g) {
+    if (!g || !g.资料 || num(g.资料.新手状态) < 7) return;
+    if (!Array.isArray(g.引导)) g.引导 = [];
+    var seen = {};
+    for (var i = 0; i < g.引导.length; i++) {
+      var it = g.引导[i];
+      if (typeof it === "string") { g.引导[i] = { title: it }; it = g.引导[i]; }
+      if (it && it.title) seen[it.title] = true;
+    }
+    for (var j = 0; j < GUIDE_TITLES.length; j++) {
+      var t = GUIDE_TITLES[j];
+      if (!seen[t]) { g.引导.push({ title: t }); seen[t] = true; }
+    }
+  }
+
   // 原服 gdata.英雄 是英雄实例表：同一 英雄id 可拥有多个独立实例（各自唯一 id），
   // 用于「一键合体」升星（消耗同角色素材增加合体值）与派遣；绝不能按 英雄id 去重。
   // gdata.已拥有英雄 仅用于头像/图鉴解锁判定（客户端按头像名称比对），按名称去重即可。
@@ -142,6 +179,7 @@
       S.gdata = JSON.parse(txt);
       topUpCurrencies(S.gdata);
       ensureTestItems(S.gdata);
+      ensureGuideFlags(S.gdata);
       saveState();
     } catch (e) { console.error("[offline-save sync] " + e); }
   }
@@ -1272,7 +1310,15 @@
     if (!r.regdate) r.regdate = S.account.regdate || todayStr();
   };
   H["Player.finishGuide"] = function (d, r) {
-    if (S.gdata.引导.indexOf(String(d.guide || "")) < 0) S.gdata.引导.push(String(d.guide || ""));
+    var t = d.guide && typeof d.guide === "object" ? String(d.guide.title || "") : String(d.guide || "");
+    if (!t) return;
+    if (!Array.isArray(S.gdata.引导)) S.gdata.引导 = [];
+    for (var i = 0; i < S.gdata.引导.length; i++) {
+      var it = S.gdata.引导[i];
+      if (typeof it === "string") { S.gdata.引导[i] = { title: it }; it = S.gdata.引导[i]; }
+      if (it && it.title === t) return;
+    }
+    S.gdata.引导.push({ title: t });
   };
   H["Player.getGlobalReward"] = function (d, r) { r.code = -1; r.msg = "没有奖励"; };
   H["Player.rewardMonthCard"] = function (d, r) {
@@ -1614,7 +1660,19 @@
       return resp;
     }
     if (server === "Player" && action === "setNewPlayerStep") { g.资料.新手步骤 = String(data.step || ""); return resp; }
-    if (server === "Player" && action === "finishGuide") { g.引导.push(String(data.guide || "")); return resp; }
+    if (server === "Player" && action === "finishGuide") {
+      var gt = data.guide && typeof data.guide === "object" ? String(data.guide.title || "") : String(data.guide || "");
+      if (!Array.isArray(g.引导)) g.引导 = [];
+      var foundGuide = false;
+      for (var gi = 0; gi < g.引导.length; gi++) {
+        var git = g.引导[gi];
+        if (typeof git === "string") { g.引导[gi] = { title: git }; git = g.引导[gi]; }
+        if (git && git.title === gt) { foundGuide = true; break; }
+      }
+      if (gt && !foundGuide) g.引导.push({ title: gt });
+      resp.gdata = clone(g);
+      return resp;
+    }
     if (server === "Player" && action === "rename") { g.资料.名字 = String(data.name || ""); resp.gdata = clone(g); return resp; }
     if (server === "Player" && action === "setNewPlayerStatus") { g.资料.新手状态 = num(data.index, 1); resp.gdata = clone(g); return resp; }
     if (server === "Player" && action === "setIcon") { g.资料.头像 = num(data.icon, 9); return resp; }
@@ -1650,6 +1708,7 @@
     normalizeHeroes(S.gdata);
     topUpCurrencies(S.gdata);
     ensureTestItems(S.gdata);
+    ensureGuideFlags(S.gdata);
     ensureShopLists(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
@@ -2089,12 +2148,14 @@
                 if (M._headui && M._headui.getView()) M._headui.getView().visible = true;
                 if (M.getView && M.getView().getController) M.getView().getController("c1").selectedIndex = 0;
                 S.gdata.资料.新手状态 = 7;
+                ensureGuideFlags(S.gdata);
                 saveState();
                 console.log("[offline-server] skip guide settled");
               } catch (e2) { console.error("[offline-server] skip settle " + e2); }
             }, 600);
           }
           S.gdata.资料.新手状态 = 7;
+          ensureGuideFlags(S.gdata);
           saveState();
           console.log("[offline-server] skip guide cleanly");
           return ret;
