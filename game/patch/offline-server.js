@@ -2018,37 +2018,87 @@
   setInterval(installLaitaCharacterSlots, 300);
   setInterval(installSaveHooks, 200);
   setInterval(syncFromClientAndSave, 2000);
-  // 「跳过引导」在战斗教学节点会残留黑屏遮罩，单机版直接干净收尾并标记新手完成
+  // 「跳过引导」收尾：保留原版 0.5s 黑屏过渡，同时阻断已排队的异步剧情节点，
+  // 避免 UITalk 的 onUnBind 把 skipGuild 重置为 false 后剧情 CG 与主场景反复交替闪烁。
   var _skipWrappedEmit = null;
+  function installSkipGuard() {
+    if (typeof xfx === "undefined" || !xfx.Main || xfx.Main.__offlineSkipGuarded) return false;
+    xfx.Main.__offlineSkipGuarded = true;
+    var origShowGuide = xfx.Main.showGuide;
+    var origShowNewPlayer = xfx.Main.showNewPlayer;
+    if (typeof origShowGuide === "function") {
+      xfx.Main.showGuide = function () {
+        if (xfx.Main.__offlineSkipDone && !xfx.Main.isReplay) return;
+        return origShowGuide.apply(this, arguments);
+      };
+    }
+    if (typeof origShowNewPlayer === "function") {
+      xfx.Main.showNewPlayer = function () {
+        if (xfx.Main.__offlineSkipDone && !xfx.Main.isReplay) return;
+        return origShowNewPlayer.apply(this, arguments);
+      };
+    }
+    return true;
+  }
   function ensureSkipWrapper() {
     if (typeof cc === "undefined" || !cc.director || typeof cc.director.emit !== "function") return false;
+    installSkipGuard();
     if (_skipWrappedEmit && cc.director.emit === _skipWrappedEmit) return true;
     var origEmit = cc.director.emit;
     var wrappedEmit = function (event) {
       if (event === "跳过引导") {
         try {
-          if (xfx.GNewPlayerGuide) xfx.GNewPlayerGuide.end();
-          if (xfx.Main) {
-            xfx.Main.beginering = false;
-            xfx.Main.skipGuild = false;
-            if (xfx.Main._talkui) {
-              if (xfx.Main._talkui.clearTimer) xfx.Main._talkui.clearTimer();
-              if (xfx.Main._talkui.close) xfx.Main._talkui.close();
-              xfx.Main._talkui = null;
+          if (typeof xfx !== "undefined" && xfx.Main) xfx.Main.__offlineSkipDone = true;
+          installSkipGuard();
+          // 先走原版监听（黑屏淡出 + skipGuild 状态机 + 正常收尾事件）
+          var ret = origEmit.apply(this, arguments);
+          if (typeof xfx !== "undefined") {
+            if (xfx.GNewPlayerGuide) {
+              // 阻断 next() 与已绑定的 dialogCB，防止后续剧情节点重新弹出 UITalk/CG
+              xfx.GNewPlayerGuide.isEnd = true;
+              xfx.GNewPlayerGuide.dialogCB = function () {};
+              if (xfx.GNewPlayerGuide.hide) xfx.GNewPlayerGuide.hide();
             }
-            if (xfx.Main._blackhide) {
-              var bh = xfx.Main._blackhide;
-              if (bh.getController) bh.getController("新手黑屏").selectedIndex = 0;
-              if (bh.getView()) { bh.getView().visible = false; bh.getView().sortingOrder = 0; }
+            if (xfx.Main) {
+              xfx.Main.beginering = false;
+              xfx.Main.skipGuild = true;
             }
-            if (xfx.Main._headui && xfx.Main._headui.getView()) xfx.Main._headui.getView().visible = true;
-            if (xfx.Main.getView && xfx.Main.getView().getController) xfx.Main.getView().getController("c1").selectedIndex = 0;
+            // 黑屏 0.5s 过渡后做一次兜底清理，确保不残留对话气泡、CG 或黑屏遮罩
+            setTimeout(function () {
+              try {
+                if (typeof xfx === "undefined" || !xfx.Main) return;
+                var M = xfx.Main;
+                if (M._talkui) {
+                  if (M._talkui.clearTimer) M._talkui.clearTimer();
+                  if (M._talkui.close) M._talkui.close();
+                  M._talkui = null;
+                }
+                var uiNames = ["UITalk", "UIBeginerImage", "UISchoolScene", "UIKindergartenMain"];
+                for (var ui = 0; ui < uiNames.length; ui++) {
+                  var v = xfx.UI && xfx.UI[uiNames[ui]];
+                  if (v && v.close) v.close();
+                }
+                if (M._blackhide) {
+                  if (M._blackhide.getController) M._blackhide.getController("新手黑屏").selectedIndex = 0;
+                  if (M._blackhide.getView()) { M._blackhide.getView().visible = false; M._blackhide.getView().sortingOrder = 0; }
+                }
+                if (M._beginerHide) {
+                  if (M._beginerHide.getController) M._beginerHide.getController("新手黑屏").selectedIndex = 0;
+                  if (M._beginerHide.getView()) M._beginerHide.getView().visible = false;
+                }
+                if (M._headui && M._headui.getView()) M._headui.getView().visible = true;
+                if (M.getView && M.getView().getController) M.getView().getController("c1").selectedIndex = 0;
+                S.gdata.资料.新手状态 = 7;
+                saveState();
+                console.log("[offline-server] skip guide settled");
+              } catch (e2) { console.error("[offline-server] skip settle " + e2); }
+            }, 600);
           }
           S.gdata.资料.新手状态 = 7;
           saveState();
           console.log("[offline-server] skip guide cleanly");
-        } catch (e) { console.error("[offline-server] skip guide " + e); }
-        return;
+          return ret;
+        } catch (e) { console.error("[offline-server] skip guide " + e); return; }
       }
       return origEmit.apply(this, arguments);
     };

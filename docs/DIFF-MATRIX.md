@@ -50,6 +50,7 @@
 | 悬赏与孵化计数 | `Kindergarten.baobaoGrowup` 未写 `统计["孵化角色"]`，客户端悬赏进度恒为 0、点领取无响应；`Task.rewardActivity` 只查 `data_任务_活动`，找不到来自 `Task.getRewardTaskList` 真源 `任务_悬赏` 的 id（如 2018），返回「数据异常」 | 孵化成功时 `bumpCounter("孵化角色", 1)`；领奖按 `data_任务_活动` 与 `Task.getRewardTaskList` 真源 `任务_悬赏` 双表查找，成功发奖并写 `领取_任务_活动_<id>` 计数；实机「幼儿园培育1名宝宝」进度条点亮、领取后显示「已领」并自动切到下一档 |
 | 签到奖励名称 | `Activity.Sign` 将非货币奖励命名为「奖励1」等占位名 | 新增 `itemNameOf` 按 `data_物品_*` 查真实名称，实机首日签到显示「小经验瓶 x10」 |
 | 重复角色与合体/派遣 | 早期离线版在 `Kindergarten.baobaoGrowup` 按 `英雄id` 去重，同名角色重复孵化被合并回已有实例；抽卡 `ensureHero` 同样按 `英雄id` 复用；`Hero.mix`/`oneKeyMix`/`sell`/`sellBatch` 均返回 `40005` | 按客户端 `CHero.getHerodata` 仅以实例 `id` 索引、`UISuccubaSelect` 允许多实例合体的真源，改为 `addHeroInstance` 每次抽卡/孵化都生成独立实例（`gdata.已拥有英雄` 仍按头像名去重作图鉴）；`heroOf`/`heroById` 改为仅按实例 id 精确定位；`Hero.mix`/`oneKeyMix` 按 `data_角色_升星消耗` 的 `合体值` 消耗重复素材累加合体值，`Hero.upgradeStar` 按该表校验合体值并扣金币升星，`Hero.sell`/`sellBatch` 按 `data_角色.派遣收益/派遣满星收益` 发放真实奖励并清理队伍/看板娘引用；37/37 回归通过 |
+| 剧情点「跳过」闪烁 | 早期离线版 `ensureSkipWrapper` 拦截 `跳过引导` 后直接调 `GNewPlayerGuide.end()` + `_talkui.close()`，未走原版黑屏过渡与 `skipGuild` 状态机；`UITalk.onUnBind` 把 `skipGuild` 重置为 `false`，已排队的异步剧情节点（`picTimer` / `loadRes` / `next()`）重新弹出对话气泡与剧情 CG，与主场景逐帧交替闪烁约 3.4 秒 | 改为先执行原版 `跳过引导` 监听（0.5s 黑屏过渡 + `skipGuild` 状态机），再安装 `showGuide`/`showNewPlayer` 门控并将 `GNewPlayerGuide.isEnd=true`、`dialogCB` 置空，0.6s 后兜底关闭 `UITalk`/`UIBeginerImage`/`UISchoolScene`/`UIKindergartenMain` 与黑屏遮罩；实机从序章第一部分点跳过连续采样 4.5s：仅 1 次黑屏过渡跳变，无闪烁、无残留，重登直接进主场景（原版正常行为保留） |
 
 ## 4. 有意差异（单机模式设计，非缺陷）
 
