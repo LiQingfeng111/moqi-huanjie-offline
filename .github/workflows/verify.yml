@@ -26,6 +26,7 @@ jobs:
           node --check game/tools/gacha_save_test.js
           node --check game/tools/pvp_flow_test.js
           node --check game/tools/gate_story_save_test.js
+          node --check game/tools/meeting_maze_test.js
           python -m py_compile game/tools/*.py
       - name: 190 动作全量回归
         run: node game/tools/harness.js
@@ -34,6 +35,7 @@ jobs:
           node game/tools/gacha_save_test.js
           node game/tools/pvp_flow_test.js
           node game/tools/gate_story_save_test.js
+          node game/tools/meeting_maze_test.js
       - name: 真源与文档完整性
         run: |
           python - <<'PY'
@@ -42,7 +44,7 @@ jobs:
           for f in ['game/data/sysdata.json','game/data/initial-state.json','game/data/action-samples.json','game/data/asset-index.json']:
               d = json.loads(Path(f).read_text(encoding='utf-8'))
               print(f, 'OK')
-          for f in ['README.md','artifacts-manifest.md','docs/PLAYTEST-GUIDE.md','docs/REVERSE-LEDGER.md','docs/DIFF-MATRIX.md','site/index.html']:
+          for f in ['README.md','artifacts-manifest.md','docs/PLAYTEST-GUIDE.md','docs/REVERSE-LEDGER.md','docs/DIFF-MATRIX.md','docs/HARDCODE-AUDIT.md','site/index.html']:
               assert Path(f).exists(), f
           actions = json.loads(Path('game/data/action-samples.json').read_text(encoding='utf-8'))['actions']
           print('actions', len(actions))

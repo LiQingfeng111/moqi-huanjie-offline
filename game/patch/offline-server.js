@@ -216,7 +216,13 @@
     return null;
   }
   function itemNameOf(id, type) {
-    if (type === "货币" || type === "金币") return String(id) === "3" ? "金币" : (String(id) === "4" ? "虹石" : ("货币" + id));
+    if (type === "货币" || type === "金币") {
+      var money = findTable("data_物品_货币商品");
+      for (var m = 0; m < money.length; m++)
+        if (String(money[m].id) === String(id) && money[m]["物品类型"] === "货币")
+          return money[m]["物品名称"] || ("货币" + id);
+      return String(id) === "3" ? "金币" : (String(id) === "4" ? "虹石" : ("货币" + id));
+    }
     var tables = ["data_物品_道具", "data_物品_货币商品", "data_物品_材料", "data_物品_装备", "data_物品_精魂", "data_物品_宝宝"];
     for (var t = 0; t < tables.length; t++) {
       var arr = findTable(tables[t]);
@@ -254,19 +260,6 @@
       lv++;
     }
     p.等级 = lv;
-  }
-  function addRewardString(str) {
-    if (!str) return;
-    var parts = String(str).split("|");
-    for (var i = 0; i < parts.length; i++) {
-      var p = parts[i].split(",");
-      if (p.length < 3) continue;
-      var kind = p[0], id = p[1], cnt = num(p[2]);
-      if (kind === "金币") addBag(3, cnt, "货币", "金币");
-      else if (kind === "货币") addBag(id, cnt, "货币", id === "3" ? "金币" : (id === "4" ? "虹石" : "货币" + id));
-      else if (kind === "经验") addExp(cnt);
-      else if (kind === "道具" || kind === "物品" || kind === "材料" || kind === "消耗品" || kind === "角色" || kind === "装备") addBag(id, cnt, kind);
-    }
   }
   // 关卡表 data_关卡 的真实奖励格式：
   //   获得金币   = "货币,3,24"
@@ -508,6 +501,33 @@
     var list = parseReward(str);
     addRewardList(list);
     return list;
+  }
+  // 奇遇真源 data_事件_奇遇 的奖励支持 "#" 分隔概率组：
+  // "消耗品,6,1,0.1#消耗品,5,1,0.8#消耗品,4,1,0.1"
+  function rollProbabilityReward(str) {
+    var groups = String(str || "").split("#");
+    var weighted = 0;
+    for (var i = 0; i < groups.length; i++) {
+      var p = groups[i].split(",");
+      if (p.length < 3) continue;
+      if (p.length >= 4 && parseFloat(p[3]) > 0) weighted += parseFloat(p[3]);
+    }
+    var picked = null;
+    if (weighted > 0) {
+      var roll = Math.random();
+      var acc = 0;
+      for (var j = 0; j < groups.length; j++) {
+        var q = groups[j].split(",");
+        if (q.length < 3 || parseFloat(q[3]) <= 0) continue;
+        acc += parseFloat(q[3]) / weighted;
+        if (roll <= acc) { picked = q; break; }
+      }
+    } else {
+      picked = groups[0].split(",");
+    }
+    if (!picked || picked.length < 3) return [];
+    var kind = picked[0], id = picked[1], cnt = num(picked[2]);
+    return [{ 类型: kind, id: id, 名称: itemNameOf(id, kind), 数量: cnt }];
   }
   // 原服英雄实例真源：gdata.英雄 元素同时含实例 id 与配置表 英雄id，
   // 以及成长值/资质评价/部位装备/技能等级等字段。客户端 CHero.getHeroBasedata
@@ -790,7 +810,13 @@
   H["Friend.getApplyList"] = function (d, r) { r.friend_apply_list = listField("friend_apply", []); };
   H["Friend.getFriendList"] = function (d, r) { r.friend_list = clone(S.friend_list); };
   H["Friend.getLatelyList"] = function (d, r) { r.friend_lately_list = listField("friend_lately", []); };
-  H["Friend.search"] = function (d, r) { r.玩家资料 = { id: String(d.friend_id || 110500947), 名字: "魔法使" }; };
+  H["Friend.search"] = function (d, r) {
+    var fid = String(d.friend_id || "");
+    var fr = null;
+    for (var i = 0; i < S.friend_list.length; i++)
+      if (String(S.friend_list[i].id) === fid) { fr = S.friend_list[i]; break; }
+    r.玩家资料 = fr ? clone(fr) : { id: fid, 名字: fid ? ("魔法使" + fid.slice(-4)) : "" };
+  };
   H["Friend.requestApply"] = function (d, r) { listField("friend_apply", []).push({ id: String(d.friend_id), 名字: "魔法使" }); };
   H["Friend.agreeApply"] = H["Friend.agreeAllApply"] = function (d, r) {
     var ap = listField("friend_apply", []), kept = [];
@@ -823,12 +849,60 @@
     var rew = [{ 类型: "货币", id: "3", 数量: 1000 }];
     addRewardList(rew); r.奖励 = rew;
   };
-  H["Game.checkOnlineEvent"] = H["Game.onlineEvent"] = function (d, r) {};
-  H["Game.clickPanelGirl"] = function (d, r) {};
-  H["Game.rewardOnlineEvent"] = function (d, r) {
-    var rew = [{ 类型: "货币", id: "3", 名称: "金币", 数量: 100 }];
-    addRewardList(rew); r.奖励 = rew;
+  // 奇遇真源：data_事件_奇遇 10 项，4 项随机事件按触发界面/发生率生成，6 项条件事件发生率 0。
+  // 客户端每 60s 调用 Game.onlineEvent(当前界面名)，主界面 checkMeeting() 读 gdata.奇遇.事件.id 弹窗，
+  // 点击领取发 Game.rewardOnlineEvent(id)。原服样本 checkOnlineEvent 的 tips 是关闭弹窗信号。
+  function meetingTodayCount() {
+    if (X["奇遇日期"] !== todayStr()) { X["奇遇日期"] = todayStr(); X["奇遇次数"] = {}; }
+    return X["奇遇次数"];
+  }
+  H["Game.checkOnlineEvent"] = function (d, r) {
+    r.tips = ["好像错过了什么有意思的事情……"];
   };
+  H["Game.onlineEvent"] = function (d, r) {
+    var g = S.gdata;
+    if (!g.奇遇) g.奇遇 = { 冷却时间: 0, 事件: [] };
+    if (g.奇遇.事件 && g.奇遇.事件.id) return; // 已有未领取事件，不覆盖
+    var scene = String(d.name || "");
+    var cnt = meetingTodayCount();
+    var evs = rows("data_事件_奇遇");
+    var pool = [];
+    for (var i = 0; i < evs.length; i++) {
+      var ev = evs[i];
+      var p = parseFloat(ev["发生率"]);
+      if (!(p > 0)) continue;
+      var limit = num(ev["单天限制次数"], 1);
+      if (limit > 0 && num(cnt[ev.id]) >= limit) continue;
+      var scenes = String(ev["触发界面"] || "").split(/[、,，]/);
+      for (var s = 0; s < scenes.length; s++)
+        if (String(scenes[s]).trim() === scene) { pool.push(ev); break; }
+    }
+    for (var j = 0; j < pool.length; j++) {
+      if (Math.random() < parseFloat(pool[j]["发生率"])) {
+        g.奇遇.事件 = clone(pool[j]);
+        g.奇遇.冷却时间 = now();
+        r.事件 = clone(pool[j]);
+        break;
+      }
+    }
+  };
+  H["Game.rewardOnlineEvent"] = function (d, r) {
+    var ev = row("data_事件_奇遇", d.id);
+    if (!ev) { r.code = -1; r.msg = "找不到指定奇遇事件"; return; }
+    if (ev["消耗"]) {
+      var costs = parseReward(ev["消耗"]);
+      for (var i = 0; i < costs.length; i++)
+        if (!payCost(r, costs[i].类型, costs[i].id, costs[i].数量)) return;
+    }
+    var rew = ev["奖励"] ? rollProbabilityReward(ev["奖励"]) : [];
+    addRewardList(rew);
+    r.奖励 = rew;
+    var cnt = meetingTodayCount();
+    cnt[ev.id] = num(cnt[ev.id]) + 1;
+    if (S.gdata.奇遇) S.gdata.奇遇.事件 = [];
+  };
+  // 原服样本 Game.clickPanelGirl 为 code=0 且无奖励字段
+  H["Game.clickPanelGirl"] = function (d, r) {};
   H["Game.expandHeroSpace"] = function (d, r) {
     var cost = row("data_角色_列表扩充消耗", num(S.gdata.资料.角色上限, 50) - 45);
     if (cost && cost.虹石消耗 && !payCost(r, "货币", 4, num(cost.虹石消耗))) return;
@@ -1192,31 +1266,324 @@
     r.code = -1; r.msg = "没有此邮件";
   };
 
-  // --- Maze（16 项，错误码/提示与业务字段严格对齐原服真源）---
-  H["Maze.getinfo"] = H["Maze.getRank"] = H["Maze.soulShopList"] = function (d, r) {};
-  H["Maze.setTeam"] = H["Maze.incrementLayer"] = H["Maze.reset"] = function (d, r) {};
-  H["Maze.search"] = function (d, r) { r.code = 1; r.msg = "该地区没有可用的搜索配置"; };
-  H["Maze.chooseRoute"] = function (d, r) { r.code = -1; r.msg = "无效的地区"; };
-  H["Maze.collect"] = function (d, r) { r.code = -1; r.msg = "物品不存在"; };
-  H["Maze.battleResult"] = function (d, r) { r.code = -1; r.msg = "缺少敌人数据"; };
-  H["Maze.synthesis"] = function (d, r) { r.code = -1; r.msg = "制作参数不正确"; };
-  H["Maze.submitEvent"] = function (d, r) { r.code = -1; r.msg = "当前没有可提交的事件"; };
+  // --- 晶石迷宫真源状态机（6 张 data_晶石迷宫_* 表 + gdata.迷宫，取代早前的写死条件码/静态样本）---
+  function mazeTemplate() {
+    var t = templateOf("Maze", "getinfo");
+    return (t && t.extra && t.extra.maze_info) || {};
+  }
+  function ensureMazeState(g) {
+    var tpl = mazeTemplate();
+    if (!g.迷宫 || typeof g.迷宫 !== "object") g.迷宫 = clone(tpl);
+    else {
+      for (var k in tpl)
+        if (g.迷宫[k] === undefined && k !== "迷宫背包" && k !== "已搜索列表" && k !== "已搜索里程")
+          g.迷宫[k] = clone(tpl[k]);
+    }
+    var mz = g.迷宫;
+    if (!mz.爬塔) mz.爬塔 = clone(tpl["爬塔"] || {});
+    if (!Array.isArray(mz.迷宫背包)) mz.迷宫背包 = [];
+    if (!Array.isArray(mz.已搜索列表)) mz.已搜索列表 = [];
+    if (!Array.isArray(mz.已搜索里程)) mz.已搜索里程 = [];
+    if (!mz.合成) mz.合成 = clone(tpl["合成"] || {});
+    if (!mz.支援信息) mz.支援信息 = clone(tpl["支援信息"] || {});
+    if (!mz.战斗状态) mz.战斗状态 = clone(tpl["战斗状态"] || {});
+    return mz;
+  }
+  function mazeState() { return ensureMazeState(S.gdata); }
+  function mazeAreas() {
+    var out = [], arr = rows("data_晶石迷宫_搜索概率");
+    for (var i = 0; i < arr.length; i++)
+      if (arr[i]["地区"] && out.indexOf(arr[i]["地区"]) < 0) out.push(arr[i]["地区"]);
+    return out;
+  }
+  function mazeLayerRow(layer) {
+    var arr = rows("data_晶石迷宫_层级倍率");
+    for (var i = 0; i < arr.length; i++) {
+      var p = String(arr[i]["层数区间"] || "").split("-");
+      if (p.length === 2 && layer >= num(p[0]) && layer <= num(p[1])) return arr[i];
+    }
+    return arr[0] || null;
+  }
+  function mazeBagAdd(spec, mz, weightDelta) {
+    var p = String(spec || "").split(",");
+    if (p.length < 2) return null;
+    var kind = p[0], id = p[1], cnt = num(p[2], 1);
+    var item = { 类型: kind, id: id, 物品id: p.slice(0, 3).join(","), 物品名称: itemNameOf(id, kind), 数量: cnt };
+    var found = null;
+    for (var i = 0; i < mz.迷宫背包.length; i++)
+      if (String(mz.迷宫背包[i].id) === String(id) && mz.迷宫背包[i]["类型"] === kind) { found = mz.迷宫背包[i]; break; }
+    if (found) found.数量 = num(found.数量) + cnt;
+    else mz.迷宫背包.push(item);
+    if (weightDelta) mz.迷宫负重 = num(mz.迷宫负重) + cnt * num(weightDelta);
+    return item;
+  }
+  function mazeShopCurrency(kind) {
+    return kind === "虹石" ? "4" : (kind === "魂力" ? "6" : "3");
+  }
+  function mazeShopList() {
+    var t = templateOf("Maze", "soulShopList");
+    var src = (t && t.extra && t.extra.maze_soul_shop) || [];
+    var bought = X["迷宫魂灵已购"] || {};
+    var out = [];
+    for (var i = 0; i < src.length; i++) {
+      var it = clone(src[i]);
+      it["今日已购"] = num(bought[it.id]);
+      var limit = num(it["每日限购"], 999);
+      var spec = String(it["物品id"] || "").split(",");
+      it["可购买"] = (limit === 0 || it["今日已购"] < limit)
+        && (String(it["兑换消失"]) !== "1" || !bagItem(spec[1], spec[0]));
+      out.push(it);
+    }
+    return out;
+  }
+
+  // --- Maze（16 项：12 项状态机真源实现，4 项多人支援保持原服条件码）---
+  H["Maze.getinfo"] = function (d, r) {
+    var mz = mazeState();
+    r.maze_info = clone(mz);
+    r.支援信息 = clone(mz.支援信息);
+    var t = templateOf("Maze", "getinfo");
+    r.maze_sps_cd = num(t && t.extra && t.extra.maze_sps_cd, 0);
+  };
+  H["Maze.getRank"] = function (d, r) {
+    var t = templateOf("Maze", "getRank");
+    if (t && t.extra) {
+      r.maze_rank_list = clone(t.extra.maze_rank_list || []);
+      r.maze_first_reach = clone(t.extra.maze_first_reach || {});
+      r.maze_sps_cd = t.extra.maze_sps_cd;
+    }
+  };
+  H["Maze.soulShopList"] = function (d, r) { r.maze_soul_shop = mazeShopList(); };
+  H["Maze.setTeam"] = function (d, r) {
+    var mz = mazeState();
+    var team = d && d.team_data ? d.team_data : d;
+    mz["爬塔"].队伍 = clone(team || {});
+    r.maze_team = { 结果: true, 队伍: clone(mz["爬塔"].队伍) };
+    r.maze_increment_layer = { 当前层: num(mz["爬塔"].当前层, 1), 历史最高层: num(mz["爬塔"].历史最高层), 可探索: !!mz["爬塔"].可探索, 支援信息: clone(mz.支援信息) };
+  };
+  H["Maze.incrementLayer"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var first = !t.已进入;
+    if (first) t.当前层 = Math.max(1, num(t.当前层, 1));
+    else t.当前层 = num(t.当前层, 1) + 1;
+    t.历史最高层 = Math.max(num(t.历史最高层), num(t.当前层));
+    t.已进入 = true;
+    t.可探索 = true;
+    t.当前状态 = "待选路";
+    t.当前地区 = "";
+    t.当前事件 = null;
+    t.当前敌人 = [];
+    t.本场战斗 = null;
+    t.饱食度 = 100;
+    mz.搜索已生成 = false;
+    mz.已搜索列表 = [];
+    r.maze_increment_layer = { 当前层: num(t.当前层), 历史最高层: num(t.历史最高层), 可探索: true, 支援信息: clone(mz.支援信息) };
+    r.maze_info = clone(mz);
+  };
+  H["Maze.chooseRoute"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var area = String(d.area || "");
+    if (mazeAreas().indexOf(area) < 0) { r.code = -1; r.msg = "无效的地区"; return; }
+    t.当前地区 = area;
+    t.当前状态 = "待选路";
+    t.当前事件 = null;
+    mz.搜索已生成 = false;
+    mz.已搜索列表 = [];
+    var evs = rows("data_晶石迷宫_事件"), ev = null;
+    for (var i = 0; i < evs.length; i++) {
+      if (String(evs[i]["地区"] || "") !== area) continue;
+      if (num(evs[i]["起始层"], 1) > num(t.当前层, 1)) continue;
+      if (Math.random() < parseFloat(evs[i]["发生几率"])) { ev = evs[i]; break; }
+    }
+    if (ev) { t.当前事件 = clone(ev); t.当前状态 = "事件中"; }
+    r.result = true;
+    r.maze_route = { 地区: area, 当前事件: t.当前事件, event: t.当前事件, prompt: ev ? (ev["提示"] || "") : "" };
+    r.maze_info = clone(mz);
+  };
+  H["Maze.search"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var area = String(d.area || t.当前地区 || "");
+    t.当前地区 = area;
+    var cfg = rows("data_晶石迷宫_搜索概率"), list = [];
+    for (var i = 0; i < cfg.length; i++) {
+      if (String(cfg[i]["地区"] || "") !== area) continue;
+      if (Math.random() >= parseFloat(cfg[i]["出现概率"])) continue;
+      var p = String(cfg[i]["物品id"] || "").split(",");
+      list.push({
+        id: cfg[i].id,
+        物品id: String(cfg[i]["物品id"] || ""),
+        类型: p[0] || "材料",
+        物品名称: cfg[i]["物品名称"] || itemNameOf(p[1], p[0]),
+        收集概率: cfg[i]["收集概率"],
+        收集消耗饱食: cfg[i]["收集消耗饱食"],
+        饱食消耗: cfg[i]["收集消耗饱食"]
+      });
+    }
+    if (!list.length) { r.code = 1; r.msg = "该地区没有可用的搜索配置"; return; }
+    mz.已搜索列表 = list;
+    mz.搜索已生成 = true;
+    t.当前状态 = "采集";
+    mz.已搜索里程.push({ 层: num(t.当前层), 地区: area, 条目数: list.length });
+    r.maze_search = clone(list);
+    r.maze_info = clone(mz);
+  };
+  H["Maze.collect"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var idx = num(d.item_index, -1);
+    var it = mz.已搜索列表[idx];
+    if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
+    var ok = Math.random() <= parseFloat(it["收集概率"] || 1);
+    t.饱食度 = Math.max(0, num(t.饱食度, 100) - num(it["收集消耗饱食"]));
+    if (ok) mazeBagAdd(it["物品id"], mz, 1);
+    mz.已搜索列表.splice(idx, 1);
+    if (!mz.已搜索列表.length) mz.搜索已生成 = false;
+    r.maze_collect = { success: ok, 物品: clone(it), 迷宫负重: num(mz.迷宫负重) };
+    r.maze_info = clone(mz);
+  };
+  H["Maze.useTorch"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var cnt = Math.max(1, num(d.count, 1));
+    var torch = null;
+    for (var i = 0; i < mz.迷宫背包.length; i++)
+      if (String(mz.迷宫背包[i].id) === "33" && mz.迷宫背包[i]["类型"] === "消耗品") { torch = mz.迷宫背包[i]; break; }
+    if (!torch || num(torch.数量) < cnt) { r.code = -1; r.msg = "火把不足"; return; }
+    torch.数量 = num(torch.数量) - cnt;
+    if (torch.数量 <= 0) mz.迷宫背包.splice(mz.迷宫背包.indexOf(torch), 1);
+    t.torch_count = num(t.torch_count) + cnt;
+    mz.火把增益 = num(mz.火把增益) + cnt;
+    r.result = "success";
+    r.torch_count = num(t.torch_count);
+    r.maze_team = { 结果: true, 队伍: clone(t.队伍) };
+    r.maze_info = clone(mz);
+  };
+  H["Maze.synthesis"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var area = String(d.area || "篝火");
+    var slots = Array.isArray(d.slots) ? d.slots : [];
+    var formulas = rows("data_晶石迷宫_合成公式");
+    var chosen = null;
+    for (var i = 0; i < formulas.length; i++) {
+      var f = formulas[i];
+      if (String(f["区域"] || "") !== area) continue;
+      var need = [];
+      for (var k = 1; k <= 6; k++) if (f["合成" + k]) need.push(String(f["合成" + k]));
+      var got = [];
+      for (var s = 0; s < slots.length; s++) {
+        var slot = slots[s];
+        var key = typeof slot === "object" ? String(slot["物品id"] || ((slot["类型"] || "") + "," + slot.id)) : String(slot);
+        got.push(key.split(",").slice(0, 2).join(","));
+      }
+      if (need.length && got.length === need.length) {
+        var a = need.slice().sort().join("|"), b = got.slice().sort().join("|");
+        if (a === b) { chosen = f; break; }
+      }
+    }
+    if (!chosen) { r.code = 1; r.msg = "该地区没有可用的搜索配置"; return; }
+    for (var k2 = 1; k2 <= 6; k2++) {
+      if (!chosen["合成" + k2]) continue;
+      var parts = String(chosen["合成" + k2]).split(",");
+      for (var b2 = 0; b2 < mz.迷宫背包.length; b2++) {
+        var it = mz.迷宫背包[b2];
+        if (String(it.id) === parts[1] && (!parts[0] || it["类型"] === parts[0])) {
+          it.数量 = num(it.数量) - 1;
+          if (it.数量 <= 0) mz.迷宫背包.splice(b2, 1);
+          break;
+        }
+      }
+    }
+    t.饱食度 = Math.max(0, num(t.饱食度, 100) - num(chosen["消耗饱食"]));
+    var produced = mazeBagAdd(chosen["物品id"], mz, 1);
+    var build = mz.合成[area] || { 等级: 1, 当前经验: 0, 累计次数: 0, 耐久度: 0 };
+    build.累计次数 = num(build.累计次数) + 1;
+    build.当前经验 = num(build.当前经验) + 10;
+    build.耐久度 = Math.max(0, num(build.耐久度) + num(chosen["耐久影响"]));
+    mz.合成[area] = build;
+    r.maze_synthesis = { 结果: true, 区域: area, 物品: produced, 合成: clone(build) };
+    r.maze_info = clone(mz);
+  };
+  // 迷宫奖励组统一口径："/" 分隔，末位为概率（缺省 1），真源见层级倍率表与事件表
+  function mazeRewardGroups(str) {
+    var rew = [];
+    var groups = String(str || "").split("/");
+    for (var i = 0; i < groups.length; i++) {
+      var p = groups[i].split(",");
+      if (p.length < 3) continue;
+      if (p.length >= 4 && Math.random() > parseFloat(p[3])) continue;
+      var kind = p[0], id = p[1], cnt = num(p[2]);
+      addBag(id, cnt, kind, itemNameOf(id, kind));
+      rew.push({ 类型: kind, id: id, 名称: itemNameOf(id, kind), 数量: cnt });
+    }
+    return rew;
+  }
+  H["Maze.submitEvent"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    var ev = t.当前事件;
+    if (!ev) { r.code = -1; r.msg = "当前没有可提交的事件"; return; }
+    var rew = mazeRewardGroups(ev["事件基础获得"]);
+    var evType = String(ev["类型"] || "");
+    var needFight = evType === "正常遇敌" || evType === "boss战"
+      || /进入战斗|发生战斗/.test(String(ev["分支效果1"] || "") + String(ev["分支效果2"] || ""));
+    r.result = true;
+    r.奖励 = rew;
+    r.prompt = String(ev["提示"] || "");
+    r.data = { 奖励: rew, nextAction: needFight ? "fight" : "", 提示: r.prompt };
+    if (needFight) { t.当前状态 = "待战斗"; r.需要战斗 = true; }
+    else { t.当前事件 = null; t.当前状态 = "待选路"; }
+    r.maze_info = clone(mz);
+  };
+  H["Maze.battleResult"] = function (d, r) {
+    var mz = mazeState(), t = mz["爬塔"];
+    if (!d.enemy_data) { r.code = -1; r.msg = "缺少敌人数据"; return; }
+    var lr = mazeLayerRow(num(t.当前层, 1));
+    var isBoss = num(t.当前层, 1) % 10 === 0;
+    var rewardStr = String(isBoss ? (lr && lr["boss层奖励"]) : (lr && lr["普通层奖励"]) || "");
+    var rew = mazeRewardGroups(rewardStr);
+    addExp(num(isBoss ? (lr && lr["boss层账号经验"]) : (lr && lr["普通层账号经验"])));
+    t.当前状态 = "待选路";
+    t.当前事件 = null;
+    t.本场战斗 = null;
+    r.maze_battle_result = { rewards: rew, 层数: num(t.当前层), 是否Boss: isBoss };
+    r.奖励 = rew;
+    r.maze_info = clone(mz);
+  };
+  H["Maze.reset"] = function (d, r) {
+    var mz = mazeState();
+    var tpl = mazeTemplate();
+    mz["爬塔"] = clone(tpl["爬塔"] || {});
+    mz.迷宫背包 = [];
+    mz.已搜索列表 = [];
+    mz.已搜索里程 = [];
+    mz.迷宫负重 = 0;
+    mz.搜索已生成 = false;
+    mz.火把增益 = 0;
+    mz.合成 = clone(tpl["合成"] || {});
+    r.result = "success";
+    r.reason = "maze-reset";
+    r.maze_info = clone(mz);
+  };
+  H["Maze.soulShopBuy"] = function (d, r) {
+    var list = mazeShopList(), it = null;
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(d.id)) { it = list[i]; break; }
+    if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
+    if (!it["可购买"]) { r.code = -1; r.msg = "兑换次数已达上限"; return; }
+    var cnt = Math.max(1, num(d.count, 1));
+    var cur = mazeShopCurrency(it["类型"]);
+    var cost = num(it["价格"]) * cnt;
+    if (!payCost(r, "货币", cur, cost)) { r.code = -1; r.msg = "兑换货币不足"; return; }
+    var spec = String(it["物品id"] || "").split(",");
+    var rew = [{ 类型: spec[0], id: spec[1], 名称: itemNameOf(spec[1], spec[0]), 数量: num(spec[2], 1) * cnt }];
+    addRewardList(rew);
+    var bought = X["迷宫魂灵已购"] || (X["迷宫魂灵已购"] = {});
+    bought[it.id] = num(bought[it.id]) + cnt;
+    r.奖励 = rew;
+    r.maze_soul_shop_buy = { 结果: true, id: it.id, 数量: cnt };
+    r.maze_soul_shop = mazeShopList();
+  };
   H["Maze.applyGuildSupport"] = function (d, r) {
     if (!X.guild) { r.code = -1; r.msg = "未加入公会，无法发起支援"; }
   };
   H["Maze.helpGuildSupport"] = function (d, r) {
     if (!X.guild) { r.code = -1; r.msg = "未加入公会，无法进行支援"; }
-  };
-  H["Maze.useTorch"] = function (d, r) {
-    if (!X.maze) { r.code = 1; r.msg = "请先进入迷宫"; return; }
-    var st = dictField("maze_state", { 火把: 3 });
-    st.火把 = Math.max(0, num(st.火把) - num(d.count, 1));
-  };
-  H["Maze.soulShopBuy"] = function (d, r) {
-    var it = row("data_晶石迷宫_魂灵行商", d.id);
-    if (!it) { r.code = -1; r.msg = "物品不存在"; return; }
-    if (!payCost(r, "货币", 3, num(it.价格))) return;
-    addRewardString(it.物品id);
   };
 
   // --- Patrol（野外巡逻，按原服条件码）---
@@ -1425,7 +1792,18 @@
     }
     S.gdata.引导.push({ title: t });
   };
-  H["Player.getGlobalReward"] = function (d, r) { r.code = -1; r.msg = "没有奖励"; };
+  H["Player.getGlobalReward"] = function (d, r) {
+    // 原服样本 code=0 且无奖励字段；仅当存档中配置了对应 key 的全局奖励且未领取时发放
+    var rew = [];
+    var list = Array.isArray(S.gdata.全局奖励) ? S.gdata.全局奖励 : [];
+    for (var i = 0; i < list.length; i++)
+      if (String(list[i].key || list[i].名称) === String(d.key) && !list[i].已领取) {
+        rew = addRewardString(list[i].奖励 || "");
+        list[i].已领取 = 1;
+        break;
+      }
+    r.奖励 = rew;
+  };
   H["Player.rewardMonthCard"] = function (d, r) {
     if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "请先购买月卡"; return; }
     if (X["月卡奖励日期"] === todayStr()) { r.code = -1; r.msg = "今日已领取月卡奖励"; return; }
@@ -1688,7 +2066,8 @@
       resp.玩家资料 = clone(g.资料);
     }
     if (server === "Game" && action === "storyReward") {
-      // 剧情奖励回调必须返回非空奖励数组，否则客户端 UIReward 不弹出，引导会停在 storyReward 节点
+      // 原服样本 Game.storyReward 无奖励字段，但客户端 UIReward.onBind 仅在奖励非空时
+      // 触发 _isStoryReward=false + GNewPlayerGuide.next()；故返回补偿奖励以保证剧情节点推进。
       var sname = String(data.name || "story1");
       var coin = 100 + 20 * Math.max(0, ["story1", "story2", "story3", "story4"].indexOf(sname));
       addBag(3, coin, "金币", "金币");
@@ -1699,9 +2078,9 @@
     }
     if (server === "Game" && action === "getPlayerInfo") {
       var pi = clone(g.资料);
-      if (!pi.公会名称) pi.公会名称 = "魔法学院";
-      if (!pi.竞技场积分) pi.竞技场积分 = 0;
-      if (!pi.自我介绍) pi.自我介绍 = "离线单机院长";
+      if (X.guild && X.guild.名称) pi.公会名称 = X.guild.名称;
+      if (pi.竞技场积分 === undefined) pi.竞技场积分 = 0;
+      if (pi.自我介绍 === undefined) pi.自我介绍 = "";
       resp.data = { 资料: pi, 队伍: clone(g.队伍 || []) };
       return resp;
     }
@@ -1832,6 +2211,7 @@
     topUpCurrencies(S.gdata);
     ensureTestItems(S.gdata);
     ensureShopLists(S.gdata);
+    ensureMazeState(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
     topUpCurrencies(S.gdata);

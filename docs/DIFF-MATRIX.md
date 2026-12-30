@@ -69,6 +69,7 @@
 | ¥19.8 招募令 | 限次付费直购，直接获得当期 UP 角色 | `Game.getUpHero` 点击即完成付费，固定给 10 号茜蒂恩，不扣单抽券 | 与客户端提示「招募令每期限1次，直接获得活动角色」一致 |
 | 社交/排行榜/充值 | 真实玩家、真实支付、云存档 | 本地状态机 + 真源模板对手/排行，点击即完成付费 | 无外部服务；联网排行榜与双人交互不可复现 |
 | 热更新/广告/Bugly | 启用 | 屏蔽 | 单机直接使用包内资源 |
+| 写死成本地逻辑审计（奇遇/迷宫/假资料） | `data_事件_奇遇` 10 项、`data_晶石迷宫_*` 6 表与完整 UI 调用链均存在；`Game.rewardOnlineEvent` 真源按事件发奖、`Maze.*` 有状态机 | r5 及以前奇遇 `checkOnlineEvent/onlineEvent` 为空、`rewardOnlineEvent` 写死 100 金币；迷宫 12 动作写死条件码或静态样本快照；`Friend.search`/`Game.getPlayerInfo`/`Player.getGlobalReward`/`itemNameOf` 有假资料与写死错误码。r6 全部按真源表恢复（奇遇 4 类随机事件含 `#` 概率组/消耗/单天限制；迷宫进入/选路/搜索/采集/火把/合成/事件/战斗结算/魂灵行商/重置状态机，写入 `gdata.迷宫`；货币名称查 `data_物品_货币商品`），详见 `docs/HARDCODE-AUDIT.md` | 仅 4 项多人支援/公会申请与无配置表支撑的 `Building.startUpgrade`、`Hero.upgradeRank`、`storyReward` 保留有意简化，逐项在审计清单登记；42/42 专项回归通过 |
 
 ## 5. 剩余差异说明（非功能缺陷）
 
