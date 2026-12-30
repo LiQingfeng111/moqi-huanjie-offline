@@ -20,7 +20,7 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline-r4`（Latest）Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline-r4/mfkwg-offline.apk)（359,203,521 B，约 343 MB，SHA-256 `f0c693ab...4a4`）。私有仓库需登录 `LiQingfeng111` 账号下载。旧版 `v1.2.723-offline` / `r2` / `r3` 保留作历史记录。
+- 下载地址：[`v1.2.723-offline-r5`（Latest）Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline-r5/mfkwg-offline.apk)（359,203,521 B，约 343 MB，SHA-256 `251bb068...795`）。私有仓库需登录 `LiQingfeng111` 账号下载。旧版 `v1.2.723-offline` / `r2` / `r3` / `r4` 保留作历史记录。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**：
@@ -76,12 +76,12 @@ python game/tools/play_server.py
 
 ### 自动保存机制
 
-`mfkwg_offline_save_v1` 写在 Cocos `cc.sys.localStorage` 对应的本地 SQLite 中，四路触发确保抽卡/孵化/战斗等状态不会丢：
+`mfkwg_offline_save_v1` 写在 Cocos `cc.sys.localStorage` 对应的本地 SQLite 中，按「每一次操作即落盘」设计：
 
-1. **每次协议请求返回都落盘**（不再只在 `code === 0` 时保存，条件码请求引起的状态变化同样保存）；
-2. 每 2 秒 `syncFromClientAndSave()` 把客户端 `window.gdata` 与服务端状态对齐后落盘；
-3. `cc.game.EVENT_HIDE`（切后台）与 `beforeunload` 再保存一次；
-4. 启动 `loadState()` 读取存档并归一化英雄/宝宝对象，兼容旧存档迁移。
+1. **每次协议请求返回都落盘**（含条件码）；客户端 `wsMessage` 监听同步覆盖 `window.gdata` 后**立刻 `flushSave()` 回写并落盘**，再延迟 30ms 兜底捕获 UI 回调中的本地变更；
+2. 每 **250ms** `flushSave()` 高频对齐客户端 `window.gdata` 与服务端状态并落盘；
+3. 关键事件 `结束战斗` / `下一章节新手` / `MSG_EVENT.MSG_引导结束` 触发后即落盘，`cc.game.EVENT_HIDE` / `EVENT_SHOW`（切后台/回前台）、`beforeunload` / `pagehide` 再兜底保存；
+4. 启动 `loadState()` 读取存档并归一化英雄/引导/宝宝对象；r4 旧存档中被一次性预填的 72 个引导章节会自动清空（保留英雄/关卡/背包进度），让剧情按原版逐章恢复。
 
 抽卡奖励按原服以 `类型: "宝宝"` 写入 `gdata.背包` 并同步 `召唤角色` / `获得<宝宝名>` / `抽卡没三星` / `招募令获得<活动日期>` 等计数，同时**立即把抽中角色登记进 `gdata.英雄` 与 `gdata.已拥有英雄`**，抽完即可在「魔女仓库」看到；背包中的宝宝仍可在幼儿园委托孵化，孵化奖励返回英雄实例 id 供 `UIIcon` 正确显示头像。
 

@@ -59,10 +59,12 @@
     ensureStarterHeroes(g);
   }
 
-  // 客户端 xfx.Main.beginerIsDone(title) 以 gdata.引导[t].title 判断引导章节是否完成，
-  // 约 40 个关卡（含主线第一关 id=3）在 checkbeginer 中要求指定章节已完成，否则
-  // CFightWithRound.start 会跳过 beginFight() 并等待引导脚本推进，表现为「无敌人、计时不走」。
-  // 跳过引导后按 GuideScript.script 真源章节名补齐引导完成标记，并兼容旧存档的字符串项。
+  // 客户端 xfx.Main.beginerIsDone(title) 以 gdata.引导[t].title 判断「该章节剧情是否已看过」。
+  // checkbeginer 会据此在关卡前触发 showGuide(title) 播放剧情，播完由 CPlayer.finishGuide 写入标记。
+  // 因此绝不能批量预填全部章节（会让所有剧情消失），只能逐章标记：
+  //   - 正常看完剧情：Player.finishGuide 写对应章节；
+  //   - 玩家点「跳过引导」：只标记当前 GNewPlayerGuide.step 这一章，其余剧情保持原版可播。
+  // 兼容旧存档里曾被写成字符串或曾被一次性预填的引导项。
   var GUIDE_TITLES = [
     "序章第一部分", "序章第二部分", "序章第三部分", "序章第四部分",
     "第一章第一部分", "第一章第二部分", "第一章第三部分", "第一章第四部分", "第一章第五部分",
@@ -81,19 +83,21 @@
     "老奶奶1", "老奶奶2", "老奶奶3", "老爷爷1", "老爷爷2", "老爷爷3",
     "卫兵1", "卫兵2", "卫兵3", "修女1", "修女2", "修女3"
   ];
-  function ensureGuideFlags(g) {
-    if (!g || !g.资料 || num(g.资料.新手状态) < 7) return;
-    if (!Array.isArray(g.引导)) g.引导 = [];
-    var seen = {};
+  function normalizeGuideArray(g) {
+    if (!g || !Array.isArray(g.引导)) return;
     for (var i = 0; i < g.引导.length; i++) {
       var it = g.引导[i];
-      if (typeof it === "string") { g.引导[i] = { title: it }; it = g.引导[i]; }
-      if (it && it.title) seen[it.title] = true;
+      if (typeof it === "string") g.引导[i] = { title: it };
     }
-    for (var j = 0; j < GUIDE_TITLES.length; j++) {
-      var t = GUIDE_TITLES[j];
-      if (!seen[t]) { g.引导.push({ title: t }); seen[t] = true; }
-    }
+  }
+  function markGuideTitle(g, title) {
+    if (!g || !title) return;
+    title = String(title);
+    if (!Array.isArray(g.引导)) g.引导 = [];
+    normalizeGuideArray(g);
+    for (var i = 0; i < g.引导.length; i++)
+      if (g.引导[i] && g.引导[i].title === title) return;
+    g.引导.push({ title: title });
   }
 
   // 原服 gdata.英雄 是英雄实例表：同一 英雄id 可拥有多个独立实例（各自唯一 id），
@@ -133,6 +137,13 @@
         if (s && s.gdata && s.gdata.资料) {
           s.extra = s.extra || {};
           normalizeHeroes(s.gdata);
+          normalizeGuideArray(s.gdata);
+          // r4 曾一次性预填 72 个章节标记导致全部剧情消失；对这类旧存档做一次清理，
+          // 保留英雄/关卡/背包进度，只把引导标记重置为「未看过」，让剧情按原版逐章播放。
+          if (!s.extra.guide_restored_v5 && Array.isArray(s.gdata.引导) && s.gdata.引导.length >= 60) {
+            s.gdata.引导 = [];
+            s.extra.guide_restored_v5 = 1;
+          }
           topUpCurrencies(s.gdata);
           return s;
         }
@@ -154,6 +165,7 @@
 
   var S = loadState();
   var X = S.extra;
+  X.guide_restored_v5 = 1;
   var _lastSaved = "";
   var _pending = 0;
   function saveState() {
@@ -167,7 +179,8 @@
     } catch (e) { console.error("[offline-save] " + e); }
   }
   // 客户端 window.gdata 是每次响应后被 Object.keys 覆盖的运行时真源；
-  // 无在途请求时把它同步回本地存档，避免客户端本地变更（抽卡/设置/孵化）丢失。
+  // 无在途请求时把它同步回本地存档，避免客户端本地变更（剧情标记/关卡/设置/孵化）丢失。
+  // 每次请求响应后都会立即调用 flushSave，再以 250ms 高频兜底，做到「每一个操作即落盘」。
   var _lastClientGdata = "";
   function syncFromClientAndSave() {
     if (_pending > 0) return;
@@ -177,11 +190,16 @@
       if (txt === _lastClientGdata) return;
       _lastClientGdata = txt;
       S.gdata = JSON.parse(txt);
+      normalizeGuideArray(S.gdata);
       topUpCurrencies(S.gdata);
       ensureTestItems(S.gdata);
-      ensureGuideFlags(S.gdata);
       saveState();
     } catch (e) { console.error("[offline-save sync] " + e); }
+  }
+  function flushSave() {
+    saveState();
+    syncFromClientAndSave();
+    saveState();
   }
 
   function findTable(name) { return (SYSDATA && SYSDATA[name]) || []; }
@@ -249,6 +267,93 @@
       else if (kind === "经验") addExp(cnt);
       else if (kind === "道具" || kind === "物品" || kind === "材料" || kind === "消耗品" || kind === "角色" || kind === "装备") addBag(id, cnt, kind);
     }
+  }
+  // 关卡表 data_关卡 的真实奖励格式：
+  //   获得金币   = "货币,3,24"
+  //   获得物品装备 = "装备,array(1,9,14),1,1"        （array 内随机取一件，末位为概率）
+  //   获得物品道具 = "消耗品,15,1,0.4/消耗品,1,1,0.36/..."（按概率抽取一项）
+  //   一/二/三星通关奖励 = "装备,1,1"
+  function parseGateDrop(str) {
+    if (!str || str === "null") return [];
+    var groups = String(str).split("/"), out = [];
+    for (var i = 0; i < groups.length; i++) {
+      // array(1,9,14) 内含逗号，先临时折叠再按逗号切分，否则 id/数量/概率全部错位
+      var clean = groups[i].replace(/array\(([^)]*)\)/g, function (m, inner) {
+        return "array(" + String(inner).split(",").join("~") + ")";
+      });
+      var p = clean.split(",");
+      if (p.length < 3) continue;
+      var kind = p[0], idRaw = String(p[1]).trim().replace(/~/g, ","), cnt = num(p[2], 1);
+      var prob = p.length >= 4 ? parseFloat(p[3]) : 1;
+      if (isNaN(prob)) prob = 1;
+      var ids = [idRaw], m = /^array\((.*)\)$/.exec(idRaw);
+      if (m) ids = m[1].split(",").map(function (x) { return String(x).trim(); });
+      out.push({ 类型: kind, ids: ids, 数量: cnt, 概率: prob });
+    }
+    return out;
+  }
+  function rollGateDrop(str, list) {
+    var drops = parseGateDrop(str);
+    if (!drops.length) return;
+    var total = 0;
+    for (var i = 0; i < drops.length; i++) total += Math.max(0, drops[i].概率);
+    if (total <= 0) return;
+    var pick = drops.length === 1 && drops[0].概率 >= 1 ? drops[0] : null;
+    if (!pick) {
+      var roll = Math.random() * total, acc = 0;
+      for (i = 0; i < drops.length; i++) {
+        acc += Math.max(0, drops[i].概率);
+        if (roll < acc) { pick = drops[i]; break; }
+      }
+    }
+    if (!pick) return;
+    var id = pick.ids[rand(pick.ids.length)];
+    var name = itemNameOf(id, pick.类型);
+    addBag(id, pick.数量, pick.类型, name);
+    list.push({ 类型: pick.类型, id: String(id), 名称: name, 数量: pick.数量 });
+  }
+  function gateRewards(st, star) {
+    var list = [];
+    var coins = String(st["获得金币"] || "").split(",");
+    var coin = coins.length >= 3 ? num(coins[2]) : 0;
+    if (coin > 0) {
+      addBag("3", coin, "货币", "金币");
+      list.push({ 类型: "货币", id: "3", 名称: "金币", 数量: coin });
+    }
+    var accExp = num(st["账号获得经验"]);
+    if (accExp > 0) {
+      addExp(accExp);
+      list.push({ 类型: "经验", id: "1", 名称: "经验", 数量: accExp });
+    }
+    // 角色经验按实例发给出战英雄，客户端 UIIcon 用 id 调 CHero.getHerodata 播放升级动画
+    var heroExp = num(st["角色获得经验"]);
+    if (heroExp > 0) {
+      var team = (S.gdata.队伍 && S.gdata.队伍[num(S.gdata.资料.出击队伍, 1)]) || [];
+      var alive = [];
+      for (var i = 0; i < team.length; i++) {
+        var h = heroById(team[i]);
+        if (h) alive.push(h);
+      }
+      if (!alive.length) alive = S.gdata.英雄.slice(0, 5);
+      for (i = 0; i < alive.length; i++) {
+        var h2 = alive[i], oldLv = num(h2.等级, 1), lv = oldLv;
+        h2.经验 = num(h2.经验) + heroExp;
+        var need = num(row("data_角色_等级消耗", lv, "角色等级") && row("data_角色_等级消耗", lv, "角色等级")["升级所需经验"], 100);
+        while (lv < 100 && need > 0 && h2.经验 >= need) {
+          h2.经验 -= need; lv++;
+          var rowLv = row("data_角色_等级消耗", lv, "角色等级");
+          need = num(rowLv && rowLv["升级所需经验"], 100);
+        }
+        h2.等级 = lv;
+        list.push({ 类型: "魔女经验", id: h2.id, 名称: h2.名称, 数量: heroExp, 原等级: oldLv, 等级: lv });
+      }
+    }
+    rollGateDrop(st["获得物品装备"], list);
+    rollGateDrop(st["获得物品道具"], list);
+    rollGateDrop(st["获得角色碎片"], list);
+    var starKeys = ["一星通关奖励", "二星通关奖励", "三星通关奖励"];
+    for (var s = 1; s <= Math.min(3, Math.max(1, num(star, 1))); s++) rollGateDrop(st[starKeys[s - 1]], list);
+    return list;
   }
 
   // 核心玩法：抽卡
@@ -1601,12 +1706,29 @@
       return resp;
     }
     if (server === "Gate" && (action === "win" || action === "battleResult" || action === "fightResult")) {
-      var stage = findTable("data_关卡");
-      var sid = num(data.stage_id || data.id || data.level, 1);
-      var st = stage.length ? stage[Math.min(sid - 1, stage.length - 1)] : null;
-      if (st && st.奖励) { addRewardString(st.奖励); resp.奖励.push(st.奖励); }
-      addExp(20);
-      g.资料.普通关卡ID = Math.max(num(g.资料.普通关卡ID, 1), sid + 1);
+      // 客户端 CGate.win 发送 gate_id / team_no / star / sec / survival / death / task / mvp
+      var sid = num(data.gate_id !== undefined ? data.gate_id : (data.stage_id || data.id || data.level), 0);
+      var st = row("data_关卡", sid);
+      if (!st) { resp.code = -1; resp.msg = "找不到指定关卡"; return resp; }
+      var gateType = st["关卡类型"] || "普通";
+      var tasks = Array.isArray(data.task) && data.task.length ? data.task.slice()
+        : [1, num(data.star, 1) >= 2 ? 1 : 0, num(data.star, 1) >= 3 ? 1 : 0];
+      var star = num(data.star, tasks.filter(function (x) { return num(x) === 1; }).length);
+      // 按 data_关卡 真源发放金币/账号经验/角色经验/装备/道具/星级通关奖励
+      resp.奖励 = gateRewards(st, star);
+      // CGate.isGateOpened / getGateStarList / showFirstPassOpenTips 均读 gdata.关卡[类型][gate_id]
+      g.关卡 = g.关卡 || {};
+      g.关卡[gateType] = g.关卡[gateType] || {};
+      var prev = g.关卡[gateType][sid];
+      var isFirst = !prev;
+      g.关卡[gateType][sid] = {
+        任务: tasks,
+        星级: Math.max(num(prev && prev.星级), star),
+        首次通关: isFirst,
+        通关次数: num(prev && prev.通关次数) + 1
+      };
+      if (gateType === "普通") g.资料.普通关卡ID = Math.max(num(g.资料.普通关卡ID, 1), sid + 1);
+      else if (gateType === "困难") g.资料.困难关卡ID = Math.max(num(g.资料.困难关卡ID, 0), sid);
       return resp;
     }
     if (server === "Activity" && action === "Sign") {
@@ -1616,12 +1738,12 @@
       X["签到日期"] = todayStr();
       var day = num(g.资料.签到天数) + 1;
       var signTbl = findTable("data_账号_签到");
-      var row = null;
+      var signRow = null;
       for (var si = 0; si < signTbl.length; si++)
-        if (String(signTbl[si].类型) === "普通" && num(signTbl[si].天数) === day) { row = signTbl[si]; break; }
+        if (String(signTbl[si].类型) === "普通" && num(signTbl[si].天数) === day) { signRow = signTbl[si]; break; }
       var list = [];
-      if (row && row.获得奖励) {
-        var rp = String(row.获得奖励).split(",");
+      if (signRow && signRow.获得奖励) {
+        var rp = String(signRow.获得奖励).split(",");
         if (rp.length >= 3) {
           var rk = rp[0], rid = rp[1], rcnt = num(rp[2]);
           var rname = itemNameOf(rid, rk);
@@ -1706,9 +1828,9 @@
   // 统一补齐原服公共字段与业务提示，避免个别早返回的 handler 缺字段导致 UI 读取 undefined
   function handle(server, action, data) {
     normalizeHeroes(S.gdata);
+    normalizeGuideArray(S.gdata);
     topUpCurrencies(S.gdata);
     ensureTestItems(S.gdata);
-    ensureGuideFlags(S.gdata);
     ensureShopLists(S.gdata);
     var resp = handleInner(server, action, data);
     if (!resp || typeof resp !== "object") return resp;
@@ -1813,6 +1935,11 @@
       encoded = encodeResponse(resp);
       _pending--;
       cc.director.emit("wsMessage", encoded);
+      // 客户端 wsMessage 监听同步覆盖 window.gdata，emit 后立即回写并落盘；
+      // 再延迟一个 tick 兜底捕获 UIReward/FightWin 回调中产生的本地变更。
+      _lastClientGdata = "";
+      flushSave();
+      setTimeout(flushSave, 30);
       // 招募令奖励头像依赖抽卡视频完成事件；部分环境 VideoPlayer 不回调 completed，
       // 兜底直接展示奖励列表，确保点击后必定出头像
       if (server === "Game" && action === "getUpHero") {
@@ -2065,10 +2192,14 @@
   function installSaveHooks() {
     if (typeof cc === "undefined" || !cc.game || cc.game.__offlineSaveHooked) return false;
     cc.game.__offlineSaveHooked = true;
-    if (cc.game.on && cc.game.EVENT_HIDE)
-      cc.game.on(cc.game.EVENT_HIDE, function () { syncFromClientAndSave(); saveState(); });
-    if (typeof window !== "undefined" && window.addEventListener)
-      window.addEventListener("beforeunload", function () { syncFromClientAndSave(); saveState(); });
+    if (cc.game.on) {
+      if (cc.game.EVENT_HIDE) cc.game.on(cc.game.EVENT_HIDE, flushSave);
+      if (cc.game.EVENT_SHOW) cc.game.on(cc.game.EVENT_SHOW, flushSave);
+    }
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("beforeunload", flushSave);
+      window.addEventListener("pagehide", flushSave);
+    }
     return true;
   }
   if (!install()) {
@@ -2076,51 +2207,46 @@
   }
   setInterval(installLaitaCharacterSlots, 300);
   setInterval(installSaveHooks, 200);
-  setInterval(syncFromClientAndSave, 2000);
-  // 「跳过引导」收尾：保留原版 0.5s 黑屏过渡，同时阻断已排队的异步剧情节点，
-  // 避免 UITalk 的 onUnBind 把 skipGuild 重置为 false 后剧情 CG 与主场景反复交替闪烁。
-  var _skipWrappedEmit = null;
-  function installSkipGuard() {
-    if (typeof xfx === "undefined" || !xfx.Main || xfx.Main.__offlineSkipGuarded) return false;
-    xfx.Main.__offlineSkipGuarded = true;
-    var origShowGuide = xfx.Main.showGuide;
-    var origShowNewPlayer = xfx.Main.showNewPlayer;
-    if (typeof origShowGuide === "function") {
-      xfx.Main.showGuide = function () {
-        if (xfx.Main.__offlineSkipDone && !xfx.Main.isReplay) return;
-        return origShowGuide.apply(this, arguments);
-      };
-    }
-    if (typeof origShowNewPlayer === "function") {
-      xfx.Main.showNewPlayer = function () {
-        if (xfx.Main.__offlineSkipDone && !xfx.Main.isReplay) return;
-        return origShowNewPlayer.apply(this, arguments);
-      };
-    }
-    return true;
+  setInterval(flushSave, 250);
+  // 跳过当前剧情后，若正处在战斗场景（checkbeginer 曾隐藏人物等待剧情推进），
+  // 主动启动 beginFight，避免「无敌人、计时不走」卡死；胜利后即可正常结算发奖励。
+  function resumeFightAfterSkip() {
+    try {
+      if (typeof xfx === "undefined" || !xfx.UI || !xfx.UI.UIFightMain) return;
+      var fm = xfx.UI.UIFightMain, view = fm.getView && fm.getView();
+      if (!view || !view.visible) return;
+      var fighter = fm.fighter;
+      if (!fighter || typeof fighter.beginFight !== "function" || fighter.gameEnd) return;
+      if (!xfx.data || !xfx.data.fight || !xfx.data.fight.data) return;
+      fighter.beginFight();
+      console.log("[offline-server] beginFight after skip");
+    } catch (e) { console.error("[offline-server] resume fight " + e); }
   }
+  // 「跳过引导」收尾：保留原版 0.5s 黑屏过渡并清理残留对话/CG，但不再永久屏蔽 showGuide；
+  // 只标记「当前正在播放的这一章」，其余章节剧情仍按原版 checkbeginer 逐章触发。
+  var _skipWrappedEmit = null;
   function ensureSkipWrapper() {
     if (typeof cc === "undefined" || !cc.director || typeof cc.director.emit !== "function") return false;
-    installSkipGuard();
     if (_skipWrappedEmit && cc.director.emit === _skipWrappedEmit) return true;
     var origEmit = cc.director.emit;
     var wrappedEmit = function (event) {
+      var ret = origEmit.apply(this, arguments);
+      if (event === "结束战斗" || event === "下一章节新手" || event === "MSG_EVENT.MSG_引导结束") flushSave();
       if (event === "跳过引导") {
         try {
-          if (typeof xfx !== "undefined" && xfx.Main) xfx.Main.__offlineSkipDone = true;
-          installSkipGuard();
+          var curTitle = (typeof xfx !== "undefined" && xfx.GNewPlayerGuide && xfx.GNewPlayerGuide.step)
+            || (typeof xfx !== "undefined" && xfx.Main && xfx.Main.showTitle) || "";
+          if (curTitle) markGuideTitle(S.gdata, curTitle);
           // 先走原版监听（黑屏淡出 + skipGuild 状态机 + 正常收尾事件）
-          var ret = origEmit.apply(this, arguments);
           if (typeof xfx !== "undefined") {
             if (xfx.GNewPlayerGuide) {
-              // 阻断 next() 与已绑定的 dialogCB，防止后续剧情节点重新弹出 UITalk/CG
               xfx.GNewPlayerGuide.isEnd = true;
               xfx.GNewPlayerGuide.dialogCB = function () {};
               if (xfx.GNewPlayerGuide.hide) xfx.GNewPlayerGuide.hide();
             }
             if (xfx.Main) {
               xfx.Main.beginering = false;
-              xfx.Main.skipGuild = true;
+              xfx.Main.skipGuild = false;
             }
             // 黑屏 0.5s 过渡后做一次兜底清理，确保不残留对话气泡、CG 或黑屏遮罩
             setTimeout(function () {
@@ -2148,20 +2274,19 @@
                 if (M._headui && M._headui.getView()) M._headui.getView().visible = true;
                 if (M.getView && M.getView().getController) M.getView().getController("c1").selectedIndex = 0;
                 S.gdata.资料.新手状态 = 7;
-                ensureGuideFlags(S.gdata);
-                saveState();
-                console.log("[offline-server] skip guide settled");
+                resumeFightAfterSkip();
+                flushSave();
+                console.log("[offline-server] skip guide settled, marked=" + curTitle);
               } catch (e2) { console.error("[offline-server] skip settle " + e2); }
             }, 600);
           }
           S.gdata.资料.新手状态 = 7;
-          ensureGuideFlags(S.gdata);
-          saveState();
-          console.log("[offline-server] skip guide cleanly");
+          flushSave();
+          console.log("[offline-server] skip guide cleanly, marked=" + curTitle);
           return ret;
-        } catch (e) { console.error("[offline-server] skip guide " + e); return; }
+        } catch (e) { console.error("[offline-server] skip guide " + e); return ret; }
       }
-      return origEmit.apply(this, arguments);
+      return ret;
     };
     wrappedEmit.__offlineSkipWrapped = true;
     _skipWrappedEmit = wrappedEmit;
