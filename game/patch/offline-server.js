@@ -2227,6 +2227,18 @@
   var _skipWrappedEmit = null;
   function ensureSkipWrapper() {
     if (typeof cc === "undefined" || !cc.director || typeof cc.director.emit !== "function") return false;
+    // 仅在跳过后的 1.2s 内阻断当前章节的异步重入；之后放行，后续关卡剧情照常播放
+    if (typeof xfx !== "undefined" && xfx.Main && !xfx.Main.__offlineShowGuideWrapped) {
+      xfx.Main.__offlineShowGuideWrapped = true;
+      var origShowGuide = xfx.Main.showGuide;
+      if (typeof origShowGuide === "function") {
+        xfx.Main.showGuide = function () {
+          var skipAt = xfx.Main.__offlineSkipAt || 0;
+          if (skipAt && Date.now() - skipAt < 1200) return;
+          return origShowGuide.apply(this, arguments);
+        };
+      }
+    }
     if (_skipWrappedEmit && cc.director.emit === _skipWrappedEmit) return true;
     var origEmit = cc.director.emit;
     var wrappedEmit = function (event) {
@@ -2234,6 +2246,7 @@
       if (event === "结束战斗" || event === "下一章节新手" || event === "MSG_EVENT.MSG_引导结束") flushSave();
       if (event === "跳过引导") {
         try {
+          if (typeof xfx !== "undefined" && xfx.Main) xfx.Main.__offlineSkipAt = Date.now();
           var curTitle = (typeof xfx !== "undefined" && xfx.GNewPlayerGuide && xfx.GNewPlayerGuide.step)
             || (typeof xfx !== "undefined" && xfx.Main && xfx.Main.showTitle) || "";
           if (curTitle) markGuideTitle(S.gdata, curTitle);
@@ -2273,6 +2286,11 @@
                 }
                 if (M._headui && M._headui.getView()) M._headui.getView().visible = true;
                 if (M.getView && M.getView().getController) M.getView().getController("c1").selectedIndex = 0;
+                // 原版「跳过引导」的异步监听可能把 beginering 重新置 true；
+                // 必须在启动兜底战斗前锁定为 false，否则胜利时 CFightWithRound.showWin
+                // 会走 GNewPlayerGuide.next() 分支而不发 Gate.win 结算。
+                M.beginering = false;
+                M.skipGuild = false;
                 S.gdata.资料.新手状态 = 7;
                 resumeFightAfterSkip();
                 flushSave();
