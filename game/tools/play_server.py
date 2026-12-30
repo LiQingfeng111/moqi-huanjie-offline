@@ -37,7 +37,19 @@ def _find_adb() -> str:
     return "adb"
 
 
+def _find_emulator() -> str:
+    sdk = (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+           or os.path.expanduser("~/AppData/Local/Android/Sdk"))
+    for c in (str(Path(sdk) / "emulator" / "emulator.exe"), shutil.which("emulator")):
+        if c and Path(c).exists():
+            return c
+    return "emulator"
+
+
 ADB = _find_adb()
+EMULATOR = os.environ.get("PLAYTEST_EMULATOR") or _find_emulator()
+AVD = os.environ.get("PLAYTEST_AVD", "avd30test")
+AUTO_START = os.environ.get("PLAYTEST_AUTOSTART_EMULATOR", "1") != "0"
 APK = Path(os.environ.get("PLAYTEST_APK") or (ROOT / ".local" / "build" / "mfkwg-offline.apk"))
 SERIAL = os.environ.get("PLAYTEST_SERIAL", "emulator-5556")
 HOST = "127.0.0.1"
@@ -148,7 +160,70 @@ def do_input(payload: dict) -> str:
     return "未知 action"
 
 
+def device_online() -> bool:
+    try:
+        p = subprocess.run([ADB, "devices"], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, timeout=10)
+        return any(line.startswith(SERIAL + "\tdevice")
+                   for line in p.stdout.decode("utf-8", "replace").splitlines())
+    except Exception:
+        return False
+
+
+_EM_LOCK = threading.Lock()
+_LAST_START = 0.0
+
+
+def ensure_emulator() -> bool:
+    """隔离测试机离线时以独立进程重新拉起，避免宿主回收 shell 任务导致试玩中断。"""
+    global _LAST_START
+    if not AUTO_START or not SERIAL.startswith("emulator-"):
+        return device_online()
+    if device_online():
+        return True
+    with _EM_LOCK:
+        if device_online():
+            return True
+        now = time.time()
+        if now - _LAST_START < 90:
+            return False
+        _LAST_START = now
+        port = SERIAL.split("-", 1)[1]
+        cmd = [EMULATOR, "-avd", AVD, "-port", port, "-no-snapshot-load"]
+        flags = (getattr(subprocess, "DETACHED_PROCESS", 0)
+                 | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+        try:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
+            print(f"已自动拉起隔离测试机 {SERIAL} ({AVD})")
+        except Exception as exc:
+            print("自动拉起模拟器失败:", exc)
+            return False
+    return False
+
+
+def wait_device(timeout: int = 150) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if device_online():
+            return True
+        time.sleep(2)
+    return False
+
+
+def emulator_watchdog():
+    while True:
+        try:
+            ensure_emulator()
+        except Exception as exc:
+            print("watchdog:", exc)
+        time.sleep(15)
+
+
 def do_cmd(cmd: str) -> str:
+    if cmd in ("install", "launch", "restart", "reset_save"):
+        ensure_emulator()
+        wait_device()
     if cmd == "install":
         if not APK.exists():
             return "体验包不存在：" + str(APK)
@@ -169,12 +244,8 @@ def do_cmd(cmd: str) -> str:
 
 
 def status() -> dict:
-    devices = subprocess.run([ADB, "devices"], stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, timeout=10)
-    online = any(line.startswith(SERIAL + "\tdevice")
-                 for line in devices.stdout.decode("utf-8", "replace").splitlines())
-    focus = adb("shell", "dumpsys", "window", "|", "grep", "-E", "mCurrentFocus") \
-        if False else adb("shell", "dumpsys", "window")
+    online = device_online()
+    focus = adb("shell", "dumpsys", "window") if online else ""
     if isinstance(focus, str):
         focus = next((l.strip() for l in focus.splitlines() if "mCurrentFocus" in l), "")[:180]
     else:
@@ -364,6 +435,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    threading.Thread(target=emulator_watchdog, daemon=True).start()
     GRABBER.refresh_size()
     GRABBER.start()
     print(f"魔法祈幻界试玩台已启动: http://{HOST}:{PORT}  (device={SERIAL})")
