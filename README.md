@@ -20,7 +20,8 @@ python game/tools/play_server.py
 
 **方式 B · 从 GitHub Release 下载安装**
 
-- 下载地址：[`v1.2.723-offline-r6`（Latest）Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline-r6/mfkwg-offline.apk)（359,207,617 B，约 343 MB，SHA-256 `fe7f43fa...1d2`）。私有仓库需登录 `LiQingfeng111` 账号下载。旧版 `v1.2.723-offline` / `r2` / `r3` / `r4` / `r5` 保留作历史记录。
+- 下载地址：[`v1.2.723-offline-r7`（Latest）Release 里的 `mfkwg-offline.apk`](https://github.com/LiQingfeng111/moqi-huanjie-offline/releases/download/v1.2.723-offline-r7/mfkwg-offline.apk)（359,211,713 B，约 343 MB，SHA-256 `87de8182...655`）。私有仓库需登录 `LiQingfeng111` 账号下载。旧版 `v1.2.723-offline` / `r2` / `r3` / `r4` / `r5` / `r6` 保留作历史记录。
+- **r7 重点修复**：账号/英雄经验条满即按真源升级并同步体力上限与角色等级上限；月卡 30 天生效期内禁止重复购买、每日奖励按 `data_字典` 真源发放；英雄实例全局唯一序号 + 队列跨队去重/派遣即清理，四星五星与重复角色共存不互吞；招募概率按「本轮保底第 N 次」取 `data_抽卡` 概率档、39 次保底与活动 UP 50%、十连必出 2 星以上、日/周/月计数按自然周期轮换。实机验证等级 1→2（经验 2/10、体力上限 20→21）、月卡重复购买被拒、十连后伙伴 3→13 人不同星级共存。
 - 本地副本：`.local/build/mfkwg-offline.apk`（L1/L2 大文件不进 Git，清单见 [`artifacts-manifest.md`](artifacts-manifest.md)）。
 
 **首次进入流程**：
@@ -160,7 +161,7 @@ python game/tools/build_offline.py [--use-decompiled]
 
 - Cocos `.jsc` 为 XXTEA + gzip，密钥 `4ca968f1-ff7e-48`；回写必须追加 **4 字节对齐补零 + 原始 gzip 长度小端 u32**，否则报 `Can't decrypt code for assets/main/index.jsc`。
 - 协议请求 `{"server","action","data","sign"}`，签名 `md5(o + server + action + "y$xQ%!8Mj(PIC1&1z_")`；响应 `Base64(zlib.deflate(JSON))`，中文需 `\uXXXX` 转义并直接对 deflate 字节做 Base64。
-- Node 沙箱全量回归：`game/tools/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**；`gacha_save_test.js`（新手英雄/抽卡入库/招募令UP/幼儿园/存档 29 项）与 `pvp_flow_test.js`（竞技场闭环 11 项）均纳入 CI。
+- Node 沙箱全量回归：`game/tools/harness.js` 对 190/190 个发送动作逐一调用 `handle()`，**190 成功 / 0 异常**；`gacha_save_test.js`（37 项）、`pvp_flow_test.js`、`gate_story_save_test.js`（21 项）、`meeting_maze_test.js`（42 项）、`progression_gacha_fix_test.js`（30 项经验/月卡/队列/星级/招募概率专项）全部纳入 CI。
 - 与原服逐功能对照：`python game/tools/shadow_probe.py` → `python game/tools/gen_action_samples.py` → `node game/tools/shadow_diff.js` → `node game/tools/diff_actions.js`（输出 L1 报告到 `.local/verify/`，方法见 `docs/DIFF-MATRIX.md`）。
 
 ---

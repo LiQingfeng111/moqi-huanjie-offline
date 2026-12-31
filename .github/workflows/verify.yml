@@ -27,6 +27,7 @@ jobs:
           node --check game/tools/pvp_flow_test.js
           node --check game/tools/gate_story_save_test.js
           node --check game/tools/meeting_maze_test.js
+          node --check game/tools/progression_gacha_fix_test.js
           python -m py_compile game/tools/*.py
       - name: 190 动作全量回归
         run: node game/tools/harness.js
@@ -36,6 +37,7 @@ jobs:
           node game/tools/pvp_flow_test.js
           node game/tools/gate_story_save_test.js
           node game/tools/meeting_maze_test.js
+          node game/tools/progression_gacha_fix_test.js
       - name: 真源与文档完整性
         run: |
           python - <<'PY'

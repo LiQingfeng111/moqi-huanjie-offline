@@ -14,12 +14,24 @@
   var SAVE_KEY = "mfkwg_offline_save_v1";
   // 单机体验模式：所有货币锁定为 99999999，便于逐项实测商城/抽卡/扩建等付费入口
   var TEST_CURRENCY = 99999999;
+  var _uidSeq = 0; // 英雄实例全局递增序号，保证不同星级/重复角色实例 id 永不碰撞
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function now() { return Math.floor(Date.now() / 1000); }
   function rand(n) { return Math.floor(Math.random() * n); }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? (d || 0) : n; }
-  function todayStr() { return new Date().toISOString().slice(0, 10); }
+  function localDate(d) {
+    d = d || new Date();
+    function pad(n) { return n < 10 ? "0" + n : String(n); }
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function todayStr() { return localDate(); }
+  function weekKeyOf(d) {
+    d = d || new Date();
+    var mon = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    return localDate(mon);
+  }
 
   function topUpCurrencies(g) {
     if (!g || !g.背包) return;
@@ -125,10 +137,21 @@
     if (!ids.length) return;
     g.队伍 = Array.isArray(g.队伍) ? g.队伍 : [];
     var lineup = [ids[0], ids[1] || 0, ids[2] || 0, 0, 0];
-    for (var t = 1; t <= 6; t++) if (!g.队伍[t] || !g.队伍[t].length) g.队伍[t] = clone(lineup);
+    // 只编入 1 队：旧版 1~6 队全填同一批实例，CHero.isHeroFighting 遍历 1~4 队，
+    // 导致新手英雄被误判「已上阵」而无法派遣/合体/温泉，也造成队列展示重复吞并。
+    if (!g.队伍[1] || !g.队伍[1].length) g.队伍[1] = clone(lineup);
+    for (var t = 2; t <= 6; t++) if (!Array.isArray(g.队伍[t])) g.队伍[t] = [0, 0, 0, 0, 0];
     if (g.资料 && num(g.资料.出击队伍, 0) < 1) g.资料.出击队伍 = 1;
   }
 
+  // 从旧存档最大实例序号续接，避免重载后 _uidSeq 归零造成新英雄与存档实例 id 碰撞
+  function seedUidSeq(list) {
+    if (!Array.isArray(list)) return;
+    for (var i = 0; i < list.length; i++) {
+      var m = String((list[i] && list[i].id) || "").match(/_([0-9]+)(?:_[0-9a-f]+)?$/);
+      if (m) _uidSeq = Math.max(_uidSeq, num(m[1]));
+    }
+  }
   function loadState() {
     try {
       var raw = (typeof cc !== "undefined" && cc.sys && cc.sys.localStorage) ? cc.sys.localStorage.getItem(SAVE_KEY) : null;
@@ -136,6 +159,7 @@
         var s = JSON.parse(raw);
         if (s && s.gdata && s.gdata.资料) {
           s.extra = s.extra || {};
+          seedUidSeq(s.gdata.英雄);
           normalizeHeroes(s.gdata);
           normalizeGuideArray(s.gdata);
           // r4 曾一次性预填 72 个章节标记导致全部剧情消失；对这类旧存档做一次清理，
@@ -158,6 +182,12 @@
       extra: {},
       account: { id: 1, account: "offline", last_login_serverid: 1, platform: "beta", idcard: "11010119900101001X", name: "院长大人" }
     };
+    // 初始存档取自原服探测快照，其短周期计数视为当前周期基线；
+    // 后续跨日/周一/跨月时由 rotateCounters 按自然日/周一/自然月清零。
+    var ds0 = todayStr();
+    fresh.extra.counter_day = ds0;
+    fresh.extra.counter_week = weekKeyOf();
+    fresh.extra.counter_month = ds0.slice(0, 7);
     topUpCurrencies(fresh.gdata);
     ensureTestItems(fresh.gdata);
     return fresh;
@@ -250,14 +280,26 @@
       });
     }
   }
+  function accountLevelRow(lv) {
+    var tbl = findTable("data_账号_等级");
+    for (var i = 0; i < tbl.length; i++)
+      if (num(tbl[i].帐号等级, i + 1) === num(lv)) return tbl[i];
+    return null;
+  }
   function addExp(amount) {
     var p = S.gdata.资料;
-    p.经验 = num(p.经验) + amount;
+    p.经验 = num(p.经验) + num(amount);
     var lv = num(p.等级, 1);
-    var tbl = findTable("data_账号_等级");
-    while (lv < tbl.length && num(p.经验) >= num(tbl[lv - 1] && tbl[lv - 1].升级经验, 1000000)) {
-      p.经验 -= num(tbl[lv - 1].升级经验, 1000000);
+    var rowData = accountLevelRow(lv);
+    // 真源字段为「升级所需经验」（data_账号_等级），旧实现误读「升级经验」导致阈值退化为 100 万，
+    // 经验条满却永远不升级；每跨一级扣除该级所需经验并同步体力上限。
+    while (rowData && num(p.经验) >= num(rowData.升级所需经验, 1000000)) {
+      p.经验 -= num(rowData.升级所需经验, 1000000);
       lv++;
+      rowData = accountLevelRow(lv);
+      if (!rowData) { p.经验 = 0; break; }
+      if (rowData.体力上限 !== undefined && rowData.体力上限 !== null)
+        p.体力上限 = String(num(rowData.体力上限, num(p.体力上限, 20)));
     }
     p.等级 = lv;
   }
@@ -370,47 +412,6 @@
     var c = parseReward(def["消耗"]);
     return { currency: c.length ? String(c[0].id) : "3", count: c.length ? num(c[0].数量) : 0 };
   }
-  function drawHeroId(poolName) {
-    var poolRows = rows("data_抽卡").filter(function (x) { return x["卡池"] === poolName; });
-    var cnt = num(S.gdata.统计["召唤角色"] && S.gdata.统计["召唤角色"].日, 0);
-    var col = cnt < 10 ? "概率1-10" : cnt < 20 ? "概率11-20" : cnt < 30 ? "概率21-30" : "概率31-38";
-    var chosen = null, total = 0;
-    for (var i = 0; i < poolRows.length; i++) total += num(poolRows[i][col]);
-    if (total > 0) {
-      var roll = rand(total), acc = 0;
-      for (i = 0; i < poolRows.length; i++) {
-        acc += num(poolRows[i][col]);
-        if (roll < acc) { chosen = poolRows[i]; break; }
-      }
-    }
-    // 保底：抽卡没三星达到字典阈值时必出 3 星档
-    var no3 = num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0);
-    if (no3 >= num(dictValue("抽卡概率up保底次数", 39), 39)) {
-      var three = poolRows.filter(function (x) { return num(x.星级) === 3; });
-      if (three.length) chosen = three[0];
-    }
-    var candidates = [];
-    if (chosen) {
-      if (poolName === "概率up池" && chosen["概率up角色"])
-        candidates = parseReward(chosen["概率up角色"]).map(function (x) { return String(x.id); });
-      if (!candidates.length && chosen["保底100次没出货必定获得"])
-        candidates = parseReward(chosen["保底100次没出货必定获得"]).map(function (x) { return String(x.id); });
-      if (!candidates.length && chosen["卡池角色"])
-        candidates = parseReward(chosen["卡池角色"]).map(function (x) { return String(x.id); });
-    }
-    // 测试层：新号普通关卡仅 2，按原服会只抽到 6/9 号；放开抽卡池到 9 关以便体验全部 14 个角色
-    var stage = Math.max(num(S.gdata.资料.普通关卡ID, 1), 9);
-    var valid = candidates.filter(function (hid) {
-      var h = row("data_角色", hid), b = row("data_物品_宝宝", hid);
-      return h && b && h.主动技能 && h.被动技能 && num(h.卡池解锁关卡, 9999) <= stage;
-    });
-    if (!valid.length) {
-      valid = rows("data_角色").filter(function (h) {
-        return h.主动技能 && h.被动技能 && row("data_物品_宝宝", h.id) && num(h.卡池解锁关卡, 9999) <= stage;
-      }).map(function (h) { return String(h.id); });
-    }
-    return valid.length ? valid[rand(valid.length)] : "1";
-  }
   // 当期 UP 限定角色真源：data_字典「抽卡概率up保底」=10（茜蒂恩），
   // 并与 data_抽卡 中「概率up池」星级 3 的「概率up角色」字段交叉校验。
   function upHeroId() {
@@ -423,20 +424,121 @@
     if (!row("data_角色", hid) || !row("data_物品_宝宝", hid)) hid = "10";
     return hid;
   }
+  function heroUnlocked(id) {
+    var h = row("data_角色", id);
+    return !!(h && row("data_物品_宝宝", id) && h.主动技能 && h.被动技能
+      && num(h.卡池解锁关卡, 9999) <= num(S.gdata.资料.普通关卡ID, 1));
+  }
+  // data_抽卡.卡池角色 格式为 "角色,8;角色,9;角色,10,0.5;角色,14;"（第 3 列是池内权重/占比，非数量）
+  function parsePoolMembers(str) {
+    var out = [];
+    if (!str) return out;
+    var parts = String(str).split(/[;|]/);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].split(",");
+      if (p.length >= 2 && p[1] !== "") {
+        var w = p.length >= 3 ? parseFloat(p[2]) : 1;
+        out.push({ id: String(p[1]), 权重: (isNaN(w) || w <= 0) ? 1 : w });
+      }
+    }
+    return out;
+  }
+  function pickWeighted(ids, weights) {
+    var total = 0, i;
+    for (i = 0; i < ids.length; i++) total += Math.max(0, weights && weights[i] !== undefined ? weights[i] : 1);
+    if (total <= 0) return ids.length ? ids[rand(ids.length)] : null;
+    var roll = rand(total), acc = 0;
+    for (i = 0; i < ids.length; i++) {
+      acc += Math.max(0, weights && weights[i] !== undefined ? weights[i] : 1);
+      if (roll < acc) return ids[i];
+    }
+    return ids[ids.length - 1];
+  }
+  // 招募概率真源（data_提示 101/102/103 + data_抽卡）：
+  //  1. 概率列按「本轮保底第 N 次」= 抽卡没三星.总计 + 1 取（1-10 / 11-20 / 21-30 / 31-38），
+  //     而不是按「当日召唤次数」；旧实现导致概率档位完全错位。
+  //  2. 39 次未出 3 星必得 3 星；若「下轮保底up」=1 则必得活动角色。
+  //  3. 活动池 3 星档中活动角色独占 50%，其余三星角色均分剩余 50%（卡池角色第 3 列权重 0.5）。
+  //  4. 十连必出 2 星或以上（由 gacha 对第 10 抽传 minStar=2 保证）。
+  function drawHeroId(poolName, minStar) {
+    var poolRows = rows("data_抽卡").filter(function (x) { return x["卡池"] === poolName; });
+    var pityMax = num(dictValue("抽卡概率up保底次数", "39"), 39);
+    var no3 = num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0);
+    var step = no3 + 1;
+    var col = step <= 10 ? "概率1-10" : step <= 20 ? "概率11-20" : step <= 30 ? "概率21-30" : "概率31-38";
+    var chosen = null, i, total = 0;
+    if (step >= pityMax) {
+      var threeStars = poolRows.filter(function (x) { return num(x.星级) >= 3; });
+      chosen = threeStars.length ? threeStars[0] : poolRows[0];
+    } else {
+      for (i = 0; i < poolRows.length; i++) total += num(poolRows[i][col]);
+      if (total > 0) {
+        var roll = rand(total), acc = 0;
+        for (i = 0; i < poolRows.length; i++) {
+          acc += num(poolRows[i][col]);
+          if (roll < acc) { chosen = poolRows[i]; break; }
+        }
+      }
+      if (!chosen) chosen = poolRows[poolRows.length - 1];
+    }
+    if (minStar >= 2 && chosen && num(chosen.星级) < minStar) {
+      var two = poolRows.filter(function (x) { return num(x.星级) === 2; })[0];
+      if (two) chosen = two;
+    }
+    var up = upHeroId(), hid = null;
+    var isUpPool = poolName === "概率up池";
+    var forceNextUp = num(S.gdata.统计["下轮保底up"] && S.gdata.统计["下轮保底up"].总计, 0) >= 1;
+    if (chosen && isUpPool && num(chosen.星级) === 3) {
+      if (forceNextUp && step >= pityMax) hid = up;
+      else if (Math.random() < 0.5) hid = up;
+      else {
+        var others = parsePoolMembers(chosen["卡池角色"] || "").map(function (x) { return x.id; })
+          .filter(function (id) { return id !== up; });
+        hid = others.length ? others[rand(others.length)] : up;
+      }
+    }
+    if (!hid && chosen) {
+      var raw = parsePoolMembers(chosen["卡池角色"] || "");
+      if (!raw.length) raw = parsePoolMembers(chosen["保底100次没出货必定获得"] || "");
+      var ids = raw.map(function (x) { return x.id; });
+      var weights = raw.map(function (x) { return x.权重; });
+      var valid = [], validW = [];
+      for (i = 0; i < ids.length; i++)
+        if (heroUnlocked(ids[i])) { valid.push(ids[i]); validW.push(weights[i]); }
+      hid = valid.length ? pickWeighted(valid, validW) : pickWeighted(ids, weights);
+    }
+    if (!hid || !heroUnlocked(hid)) {
+      var fallback = rows("data_角色").filter(function (h) { return heroUnlocked(String(h.id)); })
+        .map(function (h) { return String(h.id); });
+      hid = fallback.length ? fallback[rand(fallback.length)] : "1";
+    }
+    return hid;
+  }
   function gacha(times, currency, mode) {
     var n = Math.max(1, Math.min(10, num(times, 1)));
-    if (mode === "up") n = 1; // 招募令（¥19.8 直购）固定单抽当期 UP
+    if (mode === "up") n = 1; // 招募令每期限 1 次，直接获得当期 UP
+    var upTag = dictEntry("抽卡概率up") ? dictEntry("抽卡概率up").dict_param : "";
+    if (mode === "up" && num(S.gdata.统计["招募令获得" + upTag] && S.gdata.统计["招募令获得" + upTag].总计, 0) > 0)
+      return { code: -1, msg: "本期限招募令已获得" };
+    var drawCnt = S.gdata.统计["召唤角色"] || {};
+    if (mode !== "up") {
+      if (num(drawCnt.日, 0) >= 30) return { code: -1, msg: "本日抽取次数已达上限" };
+      if (num(drawCnt.周, 0) >= 490) return { code: -1, msg: "本周召唤已达上限" };
+    }
     var poolName = mode === "up" ? "概率up池"
       : (currency === "diamond" ? (dictValue("抽卡概率up", "1") === "1" ? "概率up池" : "常规虹石池") : "金币卡池");
-    // 招募令属点击即完成的付费项，不重复扣单抽券；普通抽卡按 data_抽卡_消耗 扣货币
     var cost = mode === "up" ? { currency: "7", count: 0 }
       : drawCost(currency === "diamond" ? "圣殿堂" : "福利院", n);
-    var rewards = [], deducted = [];
+    var rewards = [], deducted = [], pityMax = num(dictValue("抽卡概率up保底次数", "39"), 39);
+    var up = upHeroId(), gotTwoPlus = false;
     for (var k = 0; k < n; k++) {
-      // 原服提示：「招募令每期限1次，直接获得活动角色」——招募令必定给当期 UP
-      var hid = mode === "up" ? upHeroId() : drawHeroId(poolName);
+      var minStar = 0;
+      if (n === 10 && k === 9 && !gotTwoPlus) minStar = 2; // 十连必出 2 星及以上
+      var hid = mode === "up" ? up : drawHeroId(poolName, minStar);
       var def = row("data_角色", hid) || {};
       var baby = row("data_物品_宝宝", hid) || { id: hid, 物品名称: (def.名称 || "魔法使") + " 宝宝" };
+      var star = num(def.星级, 1);
+      if (star >= 2) gotTwoPlus = true;
       rewards.push({ 类型: "宝宝", id: hid, 名称: baby.物品名称, 数量: 1 });
       addBag(hid, 1, "宝宝", baby.物品名称);
       // 单机体验层：抽中即同步登记为英雄，打开「魔女仓库」立刻可见、可直接编队出战；
@@ -445,12 +547,19 @@
       bumpCounter("召唤角色", 1);
       bumpCounter("获取宝宝", 1);
       bumpCounter("获得" + baby.物品名称, 1);
-      if (num(def.星级, 1) >= 3)
-        bumpCounter("抽卡没三星", -num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0));
-      else bumpCounter("抽卡没三星", 1);
+      var no3 = num(S.gdata.统计["抽卡没三星"] && S.gdata.统计["抽卡没三星"].总计, 0);
+      if (star >= 3) {
+        var pityTriggered = no3 + 1 >= pityMax;
+        bumpCounter("抽卡没三星", -no3);
+        if (hid === up) {
+          var nextUp = num(S.gdata.统计["下轮保底up"] && S.gdata.统计["下轮保底up"].总计, 0);
+          if (nextUp) bumpCounter("下轮保底up", -nextUp);
+        } else if (pityTriggered && poolName === "概率up池") {
+          bumpCounter("下轮保底up", 1);
+        }
+      } else bumpCounter("抽卡没三星", 1);
       if (mode === "up") {
-        // 原服「招募令获得<活动日期>」+1 后客户端把招募令按钮切为「已获得」并禁用
-        bumpCounter("招募令获得" + (dictEntry("抽卡概率up") ? dictEntry("抽卡概率up").dict_param : ""), 1);
+        bumpCounter("招募令获得" + upTag, 1);
         bumpCounter("概率up获得总次数", 1);
       }
     }
@@ -484,7 +593,10 @@
     var parts = String(str).split(/[;|]/);
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i].split(",");
-      if (p.length >= 3) out.push({ 类型: p[0], id: p[1], 数量: num(p[2]) });
+      if (p.length >= 3) out.push({
+        类型: p[0], id: p[1], 数量: num(p[2]),
+        名称: (p[0] === "经验" || p[0] === "账号经验") ? "经验" : itemNameOf(p[1], p[0])
+      });
     }
     return out;
   }
@@ -554,7 +666,9 @@
     var acc = (typeof S !== "undefined" && S && S.gdata && S.gdata.资料 && S.gdata.资料.id)
       || (INITIAL && INITIAL.gdata && INITIAL.gdata.资料 && INITIAL.gdata.资料.id) || "offline";
     var prefix = String(acc);
-    var uid = prefix + "_" + hid + rand(100000).toString(16);
+    _uidSeq++;
+    // 全局递增序号保证重复角色/不同星级实例 id 永不碰撞；不消耗随机数，保证概率抽样可复现
+    var uid = prefix + "_" + hid + "_" + _uidSeq;
     return {
       id: uid,
       英雄id: hid,
@@ -650,17 +764,42 @@
   function heroOf(data) {
     return heroById(data.hero_id || data.name || data.src_hero_id);
   }
+  function clearHeroFromQueues(hid) {
+    var g = S.gdata;
+    // 出战队伍（客户端 isHeroFighting 遍历 1~4 队）
+    for (var t = 1; t <= 6; t++) {
+      var team = g.队伍 && g.队伍[t];
+      if (!Array.isArray(team)) continue;
+      for (var k = 0; k < team.length; k++) if (String(team[k]) === hid) team[k] = 0;
+    }
+    // 挂机/巡逻/温泉/迷宫队伍：旧版未清理这些引用，合体或派遣后队列残留失效 id 造成数据吞并
+    var queues = [X.idle, X.patrol, g.巡逻, g.放置];
+    for (var q = 0; q < queues.length; q++) {
+      var bag = queues[q];
+      if (!bag) continue;
+      for (var area in bag) {
+        var rec = bag[area];
+        if (!rec || typeof rec !== "object") continue;
+        if (Array.isArray(rec.队伍))
+          for (var j = 0; j < rec.队伍.length; j++) if (String(rec.队伍[j]) === hid) rec.队伍[j] = 0;
+      }
+    }
+    if (X.hotspring && Array.isArray(X.hotspring.英雄))
+      for (var s = 0; s < X.hotspring.英雄.length; s++)
+        if (String(X.hotspring.英雄[s]) === hid) X.hotspring.英雄[s] = 0;
+    if (g.迷宫 && g.迷宫.爬塔 && g.迷宫.爬塔.队伍 && Array.isArray(g.迷宫.爬塔.队伍.英雄列表)) {
+      var ml = g.迷宫.爬塔.队伍.英雄列表;
+      for (var m = 0; m < ml.length; m++) if (ml[m] && String(ml[m].id) === hid) ml[m].pos = 0;
+    }
+  }
   function removeHero(h) {
     if (!h) return;
     var hid = String(h.id);
     for (var i = 0; i < S.gdata.英雄.length; i++)
       if (String(S.gdata.英雄[i].id) === hid) { S.gdata.英雄.splice(i, 1); break; }
-    for (var t = 1; t <= 6; t++) {
-      var team = S.gdata.队伍 && S.gdata.队伍[t];
-      if (!Array.isArray(team)) continue;
-      for (var k = 0; k < team.length; k++) if (String(team[k]) === hid) team[k] = 0;
-    }
-    if (String(S.gdata.资料 && S.gdata.资料.看板娘) === hid) S.gdata.资料.看板娘 = S.gdata.英雄.length ? String(S.gdata.英雄[0].id) : "";
+    clearHeroFromQueues(hid);
+    if (String(S.gdata.资料 && S.gdata.资料.看板娘) === hid)
+      S.gdata.资料.看板娘 = S.gdata.英雄.length ? String(S.gdata.英雄[0].id) : "";
   }
   // 原服升星/合体数值真源：data_角色_升星消耗 按 (原生星级, 升星状态) 索引，
   // 客户端 CHero.getUpStarData(原生星级, 当前星级) 与 UISuccubaSelect.fillChange 均按此取合体值。
@@ -719,15 +858,16 @@
   var H = {};
 
   // --- Activity ---
-  H["Activity.RewardMouthCard"] = function (d, r) {
+  // 月卡每天奖励真源 data_字典「月卡每天奖励」= "货币,4,60;货币,5,50"（60 虹石 + 50 能量）
+  function monthCardDailyReward(r) {
     if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "请先购买月卡"; return; }
     if (X["月卡奖励日期"] === todayStr()) { r.code = -1; r.msg = "今日已领取月卡奖励"; return; }
     X["月卡奖励日期"] = todayStr();
     S.gdata.资料.月卡剩余天数 = Math.max(0, num(S.gdata.资料.月卡剩余天数) - 1);
     bumpCounter("月卡奖励");
-    var rew = [{ 类型: "货币", id: "4", 名称: "虹石", 数量: 100 }];
-    addRewardList(rew); r.奖励 = rew;
-  };
+    r.奖励 = addRewardString(dictValue("月卡每天奖励", "货币,4,60;货币,5,50"));
+  }
+  H["Activity.RewardMouthCard"] = function (d, r) { monthCardDailyReward(r); };
   H["Activity.getTodayStar"] = function (d, r) { r.code = -1; r.msg = "活动未开启"; };
   H["Activity.rewardTodayStar"] = function (d, r) { r.code = -1; r.msg = "活动未开启"; };
 
@@ -961,6 +1101,73 @@
   };
 
   // --- Hero（21 项）---
+  function heroLevelRow(lv) {
+    var tbl = rows("data_角色_等级消耗");
+    for (var i = 0; i < tbl.length; i++)
+      if (num(tbl[i].角色等级, i + 1) === num(lv)) return tbl[i];
+    return null;
+  }
+  function heroMaxLevel() {
+    var acc = accountLevelRow(num(S.gdata.资料.等级, 1));
+    var cap = acc ? num(acc.角色等级上限, 60) : 60;
+    return Math.max(1, Math.min(60, cap || 60));
+  }
+  // 英雄经验真源：data_角色_等级消耗（按「角色等级」索引「升级所需经验」），
+  // 客户端 UISuccubaDetail 读 CHero.getNextLevelExp(等级+1) 画经验条、读 a.升级 播升级动画。
+  function addHeroExp(h, amount, r) {
+    var cap = heroMaxLevel(), leveled = false;
+    h.经验 = num(h.经验) + num(amount);
+    var lv = num(h.等级, 1), rowData = heroLevelRow(lv);
+    while (lv < cap && rowData && num(h.经验) >= num(rowData.升级所需经验, 100)) {
+      h.经验 -= num(rowData.升级所需经验, 100);
+      lv++;
+      rowData = heroLevelRow(lv);
+      leveled = true;
+    }
+    if (lv >= cap) h.经验 = 0;
+    h.等级 = lv;
+    h.升级 = leveled ? 1 : 0;
+    if (leveled) r.角色升级 = true;
+    return leveled;
+  }
+  function consumeBagTyped(r, kind, id, count) {
+    var it = bagItem(id, kind);
+    if (!it || num(it.数量) < count) { r.code = 40004; r.msg = "道具数量不足"; return false; }
+    it.数量 = num(it.数量) - count;
+    r.扣减.push({ 类型: kind, id: String(id), 数量: count });
+    return true;
+  }
+  // 客户端 UISuccubaSelect.getShowList 的 isUpStar 合体素材规则：
+  // 同名角色、未锁定、非自身、素材星级 <= 主英雄星级、且未上阵/未外出/未温泉。
+  function isHeroBusy(id) {
+    var g = S.gdata;
+    var hid = String(id);
+    for (var no = 1; no <= 4; no++) {
+      var team = g.队伍 && g.队伍[no];
+      if (Array.isArray(team) && team.some(function (x) { return String(x) === hid; })) return true;
+    }
+    var areas = [X.idle, X.patrol, g.巡逻, g.放置];
+    for (var a = 0; a < areas.length; a++) {
+      var bag = areas[a];
+      if (!bag) continue;
+      for (var area in bag) {
+        var rec = bag[area];
+        if (rec && Array.isArray(rec.队伍) && num(rec.开始时间, 0) > 0
+          && rec.队伍.some(function (x) { return String(x) === hid; })) return true;
+      }
+    }
+    if (X.hotspring && num(X.hotspring.开始时间, 0) > 0 && Array.isArray(X.hotspring.英雄)
+      && X.hotspring.英雄.some(function (x) { return String(x) === hid; })) return true;
+    if (g.迷宫 && g.迷宫.爬塔 && g.迷宫.爬塔.队伍 && Array.isArray(g.迷宫.爬塔.队伍.英雄列表)
+      && g.迷宫.爬塔.队伍.英雄列表.some(function (x) { return x && x.pos > 0 && String(x.id) === hid; })) return true;
+    return false;
+  }
+  function canMixMaterial(main, mat) {
+    if (!mat || String(mat.id) === String(main.id) || num(mat.锁定) === 1) return false;
+    if (String(mat.名称) !== String(main.名称)) return false;
+    if (num(mat.星级, 1) > num(main.星级, 1)) return false;
+    return !isHeroBusy(mat.id);
+  }
   H["Hero.upgradeStar"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
@@ -975,18 +1182,53 @@
     h.合体值 = next ? num(next.合体值) : num(h.合体值);
     r.角色升级 = true;
   };
-  H["Hero.upgradeRank"] = function (d, r) { var h = heroOf(d); if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; } h.品阶 = num(h.品阶) + 1; };
+  H["Hero.upgradeRank"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    if (num(h.品阶, 1) >= 3) { r.code = -1; r.msg = "已满阶"; return; }
+    h.品阶 = num(h.品阶, 1) + 1;
+  };
+  H["Hero.oneKeyUpgradeRank"] = H["Hero.oneKeyRankUpgrade"] = function (d, r) {
+    var h = heroOf(d);
+    if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    if (num(h.品阶, 1) >= 3) { r.code = -1; r.msg = "已满阶"; return; }
+    h.品阶 = num(h.品阶, 1) + 1;
+    r.角色升级 = true;
+  };
   H["Hero.upgradeSkillLevel"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
+    var def = row("data_角色", h.英雄id || h.id);
+    var cur = num((h.技能等级 || {})[d.type || 1], 0);
+    var cost = null, tbl = rows("data_角色_技能消耗");
+    for (var i = 0; i < tbl.length; i++)
+      if (String(tbl[i].角色星级) === String(def && def.星级) && num(tbl[i].技能等级) === cur + 1) { cost = tbl[i]; break; }
+    if (cost) {
+      var item = parseReward(String(cost.消耗道具 || ""))[0];
+      if (item && !consumeBagTyped(r, item.类型, item.id, num(item.数量))) return;
+      if (num(cost.消耗金币, 0) > 0 && !payCost(r, "货币", 3, num(cost.消耗金币))) return;
+    }
     h.技能等级 = h.技能等级 || {};
-    h.技能等级[d.type || 1] = num(h.技能等级[d.type || 1]) + 1;
+    h.技能等级[d.type || 1] = cur + 1;
   };
   H["Hero.oneKeyUpgradeStar"] = function (d, r) { H["Hero.upgradeStar"](d, r); };
-  H["Hero.oneKeyUpLevel"] = H["Hero.oneKeyUpgradeRank"] = function (d, r) {
+  H["Hero.oneKeyUpLevel"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
-    h.等级 = num(h.等级, 1) + 1;
+    if (num(h.等级, 1) >= heroMaxLevel()) { r.code = -1; r.msg = "魔法使等级不能大于院长等级"; return; }
+    var exp = 0;
+    for (var i = 1; i <= 3; i++) {
+      var it = bagItem(String(i), "消耗品");
+      var def = row("data_物品_道具", i);
+      if (it && def) {
+        var cnt = num(it.数量);
+        exp += cnt * num(def.具体值, 0);
+        it.数量 = 0;
+        r.扣减.push({ 类型: "消耗品", id: String(i), 数量: cnt });
+      }
+    }
+    if (exp <= 0) { r.code = 40004; r.msg = "道具数量不足"; return; }
+    addHeroExp(h, exp, r);
   };
   // 合体：消耗素材英雄实例累加主英雄合体值（重复角色的核心用途）
   // 客户端 UISuccubaSelect.refreshUpStarHero 发 mix(hero_id, hero_list)，
@@ -998,7 +1240,7 @@
     var gain = 0, used = [];
     for (var i = 0; i < list.length; i++) {
       var m = heroById(list[i]);
-      if (!m || String(m.id) === String(h.id) || num(m.锁定) === 1) continue;
+      if (!canMixMaterial(h, m)) continue;
       gain += mixValueOf(m);
       used.push(m);
     }
@@ -1013,12 +1255,10 @@
     var def = row("data_角色", h.英雄id || h.id);
     var cost = upStarRow(num(def && def.星级, 1), num(h.星级, 1));
     var target = cost ? num(cost.升星所需合体值) : 0;
-    // 优先消耗同名（同 英雄id）重复实例，其次其他未锁定素材
-    var cand = S.gdata.英雄.filter(function (x) {
-      return x && String(x.id) !== String(h.id) && num(x.锁定) !== 1;
-    }).sort(function (a, b) {
-      return (String(a.英雄id) === String(h.英雄id) ? 0 : 1) - (String(b.英雄id) === String(h.英雄id) ? 0 : 1);
-    });
+    // 只取客户端 isUpStar 允许的素材（同名/星级不高于主英雄/未锁定/未上阵），
+    // 避免旧版一键合体把 4 星、5 星等不同星级角色一并吞掉。
+    var cand = S.gdata.英雄.filter(function (x) { return canMixMaterial(h, x); })
+      .sort(function (a, b) { return num(a.星级, 1) - num(b.星级, 1); });
     var gain = 0, used = [];
     for (var i = 0; i < cand.length && num(h.合体值) + gain < target; i++) {
       gain += mixValueOf(cand[i]);
@@ -1038,8 +1278,10 @@
   H["Hero.useExpItem"] = function (d, r) {
     var h = heroOf(d);
     if (!h) { r.code = 40005; r.msg = "非法英雄数据"; return; }
-    if (!bagItem(d.item_id)) { r.code = 40004; r.msg = "道具数量不足"; return; }
-    h.经验 = num(h.经验) + 60 * num(d.count, 1);
+    var cnt = Math.max(1, num(d.count, 1));
+    if (!consumeBagTyped(r, "消耗品", d.item_id, cnt)) return;
+    var def = row("data_物品_道具", d.item_id);
+    addHeroExp(h, num(def && def.具体值, 60) * cnt, r);
   };
   H["Hero.giveGift"] = function (d, r) {
     var h = heroOf(d);
@@ -1621,7 +1863,25 @@
   };
 
   // --- PayShop（单机点击即完成付费：立即生成已发货订单、发奖、累计积分与月卡权益）---
+  // 原服统计含 总计/月/周/日 四档，服务端按自然日/周一/自然月清零短周期；
+  // 旧版从不轮换，导致「本日剩余抽取次数」「月卡奖励日」显示与实际累计不符。
+  function rotateCounters() {
+    var g = S.gdata;
+    if (!g || !g.统计) return;
+    var ds = todayStr(), wk = weekKeyOf(), mo = ds.slice(0, 7);
+    var dayChanged = X.counter_day !== ds, weekChanged = X.counter_week !== wk, monthChanged = X.counter_month !== mo;
+    if (!dayChanged && !weekChanged && !monthChanged) return;
+    X.counter_day = ds; X.counter_week = wk; X.counter_month = mo;
+    for (var k in g.统计) {
+      var c = g.统计[k];
+      if (!c || typeof c !== "object") continue;
+      if (dayChanged) c.日 = 0;
+      if (weekChanged) c.周 = 0;
+      if (monthChanged) c.月 = 0;
+    }
+  }
   function bumpCounter(title, delta) {
+    rotateCounters();
     var g = S.gdata;
     var d = num(delta, 1);
     var c = g.统计[title] || { 总计: 0, 月: 0, 周: 0, 日: 0 };
@@ -1709,19 +1969,39 @@
     r.orderInfo = orderInfoOf(pay ? pay.id : it["付费项id"], pay ? pay["文本备注"] : "",
       pay ? pay["充值金额"] : 0, "充值", it["付费项id"] || cid);
   };
+  // 礼包限购真源 data_商城_礼包「限购次数1」与「可购」字段：
+  // 月卡权益 5002 在购买后真源返回 可购="否"，旧版把所有礼包写死「是」导致月卡每次都能重买。
+  function isMonthCardGift(it) {
+    return it && (String(it.id) === "5002" || String(it["付费项id"]) === "102");
+  }
+  function giftCanBuy(it) {
+    if (!it) return false;
+    if (isMonthCardGift(it)) return num(S.gdata.资料.月卡剩余天数, 0) <= 0;
+    var lim = num(it["限购次数1"], 0);
+    if (lim > 0) {
+      X.gift_bought = X.gift_bought || {};
+      if (num(X.gift_bought[String(it.id)], 0) >= lim) return false;
+    }
+    return true;
+  }
   H["PayShop.PayMouthCard"] = function (d, r) {
     var p = S.gdata.资料;
-    p.月卡剩余天数 = num(p.月卡剩余天数) + 30;
+    if (num(p.月卡剩余天数, 0) > 0) { r.code = -1; r.msg = "月卡生效中，无需重复购买"; return; }
+    p.月卡剩余天数 = 30;
+    X["月卡奖励日期"] = "";
     bumpCounter("购买月卡");
     addPayPoints(102);
-    var rew = grantPayReward("货币,4,300");
+    var rew = grantPayReward(dictValue("月卡购买奖励", "货币,4,300"));
     r.奖励 = rew;
     r.orderInfo = orderInfoOf(102, "月卡（30天）", 3000, "月卡", 5002);
   };
   H["PayShop.payGift"] = function (d, r) {
     var it = giftById(d.gift_id);
     if (!it) { r.code = -1; r.msg = "找不到指定的礼包"; return; }
+    if (!giftCanBuy(it)) { r.code = -1; r.msg = "该礼包已达限购次数"; return; }
     var pay = row("data_付费项", it["付费项id"]);
+    X.gift_bought = X.gift_bought || {};
+    X.gift_bought[String(it.id)] = num(X.gift_bought[String(it.id)], 0) + 1;
     addPayPoints(it["付费项id"]);
     var rew = grantPayReward(it["礼包内容"]);
     r.奖励 = rew;
@@ -1747,7 +2027,10 @@
     var list = [];
     var rowsG = rows("data_商城_礼包");
     for (var i = 0; i < rowsG.length; i++) {
-      var g = clone(rowsG[i]); g["可购"] = "是"; g["类型"] = "礼包"; list.push(g);
+      var g = clone(rowsG[i]);
+      g["可购"] = giftCanBuy(g) ? "是" : "否";
+      g["类型"] = "礼包";
+      list.push(g);
     }
     r.礼包列表 = list;
   };
@@ -1804,15 +2087,7 @@
       }
     r.奖励 = rew;
   };
-  H["Player.rewardMonthCard"] = function (d, r) {
-    if (num(S.gdata.资料.月卡剩余天数) <= 0) { r.code = -1; r.msg = "请先购买月卡"; return; }
-    if (X["月卡奖励日期"] === todayStr()) { r.code = -1; r.msg = "今日已领取月卡奖励"; return; }
-    X["月卡奖励日期"] = todayStr();
-    S.gdata.资料.月卡剩余天数 = Math.max(0, num(S.gdata.资料.月卡剩余天数) - 1);
-    bumpCounter("月卡奖励");
-    addBag(4, 100, "货币", "虹石");
-    r.奖励 = [{ 类型: "货币", id: "4", 名称: "虹石", 数量: 100 }];
-  };
+  H["Player.rewardMonthCard"] = function (d, r) { monthCardDailyReward(r); };
   H["Player.resetPwd"] = function (d, r) { S.account.pwd = String(d.pwd || "123456"); };
   H["Player.logout"] = function (d, r) { if (!r.offline_list) r.offline_list = []; };
   H["Player.clearPvpState"] = function (d, r) {};
@@ -2020,9 +2295,28 @@
   H["Team.save"] = function (d, r) {};
   H["Team.setup"] = H["Team.setup_save"] = function (d, r) {
     // CTeam.getTeamData(e) 直接读 gdata.队伍[e]，队伍编号不作 -1 偏移
-    var no = num(d.team_no !== undefined ? d.team_no : d.no, 1);
-    S.gdata.队伍 = S.gdata.队伍 || [];
-    S.gdata.队伍[no] = d.team || [];
+    var no = Math.max(1, Math.min(6, num(d.team_no !== undefined ? d.team_no : d.no, 1)));
+    var g = S.gdata;
+    g.队伍 = Array.isArray(g.队伍) ? g.队伍 : [];
+    var src = Array.isArray(d.team) ? d.team : [0, 0, 0, 0, 0];
+    var team = [0, 0, 0, 0, 0], seen = {};
+    for (var i = 0; i < 5; i++) {
+      var id = String(src[i] && src[i] !== "0" ? src[i] : 0);
+      if (id === "0") continue;
+      if (!heroById(id) && /^[0-9]+$/.test(id)) {
+        // 兼容旧存档/测试请求中直接填配置表 英雄id 的情况：映射到同名实例
+        for (var h = 0; h < g.英雄.length; h++)
+          if (String(g.英雄[h].英雄id) === id) { id = String(g.英雄[h].id); break; }
+      }
+      if (heroById(id) && !seen[id]) { team[i] = id; seen[id] = true; }
+    }
+    // 同一实例不得同时存在于多支队伍，避免队列互相覆盖吞数据
+    for (var t = 1; t <= 6; t++) {
+      if (t === no || !Array.isArray(g.队伍[t])) continue;
+      for (var k = 0; k < g.队伍[t].length; k++)
+        if (seen[String(g.队伍[t][k])]) g.队伍[t][k] = 0;
+    }
+    g.队伍[no] = team;
   };
 
   function handleInner(server, action, data) {

@@ -37,7 +37,8 @@ assert(g.英雄.length === 3, "新手初始赠送 3 名基础英雄", JSON.strin
 assert(g.英雄.some(h => h.英雄id === "1" && h.名称 === "露丝"), "新手英雄含 1 号露丝");
 assert(g.已拥有英雄.length === 3, "已拥有英雄同步登记");
 assert(g.队伍[1] && g.队伍[1].length === 5 && g.队伍[1][0] === g.英雄[0].id, "1 队已编好新手阵容", JSON.stringify(g.队伍[1]));
-assert(g.队伍[6] && g.队伍[6][0] === g.英雄[0].id, "攻击队伍 6 已编好");
+assert([2, 3, 4, 5, 6].every(t => Array.isArray(g.队伍[t]) && g.队伍[t].every(x => String(x) === "0")),
+  "2~6 队初始为空，避免同一实例跨队重复编队吞噬数据");
 
 // 1) 金币单抽 / 十连抽
 const heroBefore = g.英雄.length;

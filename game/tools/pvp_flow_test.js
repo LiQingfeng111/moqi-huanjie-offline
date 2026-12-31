@@ -40,7 +40,7 @@ const gt = step("取对手防守阵容", "Team", "getTeam", { opponent_id: opp["
   (r) => r.code === 0 && Array.isArray(r.data) && r.data.filter(x => x && Number(x["英雄id"]) > 0).length >= 2);
 console.log("  defense heroes:", JSON.stringify(gt.data.map(x => x ? (x["英雄id"] + ":" + x["名称"]) : null)));
 step("保存攻击队伍(6)", "Team", "setup_save", { team_no: 6, team: [1, 2, 3, 0, 0] },
-  (r) => r.code === 0 && Array.isArray(S.gdata.队伍[6]) && S.gdata.队伍[6][0] === 1);
+  (r) => r.code === 0 && Array.isArray(S.gdata.队伍[6]) && S.gdata.队伍[6][0] === S.gdata.英雄[0].id);
 const ch = step("发起挑战", "Pvp", "challenge", { challenger: pid, defender: opp["资料"].id },
   (r) => r.code === 0 && r.taskid && S.gdata.统计["竞技场次数"].日 === 7);
 const fr = step("胜利结算(result=win)", "Pvp", "fightResult",
